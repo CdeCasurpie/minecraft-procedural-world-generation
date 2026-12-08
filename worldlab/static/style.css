@@ -19,6 +19,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 .brand p { margin: 4px 0 0; color: var(--muted); }
 .version, .tag { color: var(--accent); border: 1px solid var(--line); padding: 5px 8px; border-radius: 3px; white-space: nowrap; }
 .version span, .soft { color: var(--muted); }
+.link-pill { color: var(--accent); text-decoration: none; border: 1px solid var(--line); padding: 5px 9px; border-radius: 5px; font-weight: 650; }
+.link-pill:hover, .link-pill:focus-visible { border-color: var(--accent); }
 .status { margin-left: auto; color: var(--muted); text-align: right; }
 main { display: grid; grid-template-columns: minmax(244px, 280px) minmax(0, 1fr); min-height: calc(100vh - 114px); }
 .controls { padding: 15px 18px 22px; background: #151e28; border-right: 1px solid var(--line); }

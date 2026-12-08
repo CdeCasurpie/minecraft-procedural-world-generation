@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "minecraft-world-lab"
-version = "0.1.0"
+version = "0.2.0"
 description = "Explorador de generación de mundos de Minecraft Java 26.3"
 requires-python = ">=3.11"
 dependencies = ["numpy>=2.2,<3", "Pillow>=11,<14"]
@@ -19,4 +19,4 @@ worldlab = "worldlab.cli:main"
 include = ["worldlab*"]
 
 [tool.setuptools.package-data]
-worldlab = ["static/*", "java/*"]
+worldlab = ["static/*", "static/vendor/*", "java/*"]

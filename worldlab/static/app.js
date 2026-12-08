@@ -186,6 +186,14 @@ function setCenter(x, z) {
   state.z = clamp(z, -LIMIT, LIMIT-1);
   $("jump-x").value = Math.round(state.x);
   $("jump-z").value = Math.round(state.z);
+  update3DLink();
+}
+
+function update3DLink() {
+  const [x, z] = state.selected || [block(state.x), block(state.z)];
+  const link = $("open-3d");
+  link.href = "/3d?" + new URLSearchParams({seed: state.seed, x, z});
+  link.hidden = !state.info?.jar;
 }
 
 function zoom(factor, redraw = true) {
@@ -337,6 +345,7 @@ let cutURL = "", inspection = null;
 async function inspectAt(x, z) {
   [x, z] = [block(x), block(z)];
   state.selected = [x, z];
+  update3DLink();
   const token = ++state.inspectToken;
   inspection?.abort();
   inspection = new AbortController();
@@ -391,21 +400,33 @@ function setMode(mode) {
   redraw();
 }
 
+function parseSeed(text) {
+  if (!/^[+-]?\d{1,19}$/.test(text)) throw new Error("Introduce una semilla decimal de 64 bits.");
+  const seed = BigInt(text);
+  if (seed < -(1n<<63n) || seed >= 1n<<63n) throw new Error("La semilla está fuera del rango I64.");
+  return seed.toString();
+}
+
 function applySeed() {
-  const text = $("seed").value.trim();
   try {
-    if (!/^[+-]?\d{1,19}$/.test(text)) throw new Error("Introduce una semilla decimal de 64 bits.");
-    const seed = BigInt(text);
-    if (seed < -(1n<<63n) || seed >= 1n<<63n) throw new Error("La semilla está fuera del rango I64.");
-    state.seed = seed.toString(); $("seed").value = state.seed; redraw();
+    state.seed = parseSeed($("seed").value.trim());
+    $("seed").value = state.seed; update3DLink(); redraw();
   } catch (e) { err(e.message); }
 }
 
 async function main() {
   state.info = await request("/api/info").then(r => r.json());
-  $("seed").value = state.seed = state.info.seed;
+  const params = new URLSearchParams(location.search);
+  try { state.seed = parseSeed(params.get("seed") ?? state.info.seed); }
+  catch { state.seed = state.info.seed; }
+  $("seed").value = state.seed;
   if (!state.info.jar) state.mode = "observed";
-  setCenter(...(state.info.jar ? state.info.center : state.info.snapshot.center));
+  const home = state.info.jar ? state.info.center : state.info.snapshot.center;
+  const fromQuery = (key, fallback) => {
+    const v = params.get(key);
+    return v != null && /^-?\d{1,8}$/.test(v) ? block(Number(v)) : fallback;
+  };
+  setCenter(fromQuery("x",home[0]),fromQuery("z",home[1]));
   layout();
   choices();
   updateSoon();

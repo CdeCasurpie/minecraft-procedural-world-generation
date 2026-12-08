@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>WorldLab · Explorador 3D</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/sandbox.css">
+  <script type="module" src="/sandbox.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="mark" aria-hidden="true">▧</div>
+    <div class="brand"><h1>WorldLab</h1><p>EXPLORADOR 3D</p></div>
+    <span class="version">26.3 <span>·</span> PREDICCIÓN</span>
+    <a class="link-pill" id="back-atlas" href="/">← Atlas 2D</a>
+    <span class="status" id="stream-status" role="status">Conectando…</span>
+  </header>
+  <section id="world" aria-label="Paisaje transitable de WorldLab">
+    <canvas id="game" tabindex="0" aria-label="Paisaje 3D. Pulsa el botón Entrar para manejar la cápsula."></canvas>
+    <div class="world-hud" aria-label="Estado del personaje">
+      <span id="world-coords" class="hud-data">X — · Y — · Z —</span>
+      <span id="move-mode" class="hud-data">EN TIERRA</span>
+      <span id="seed-hud" class="hud-data">SEMILLA —</span>
+      <span id="camera-hud" class="hud-data">3.ª PERSONA</span>
+      <span id="material-hud" class="hud-data">SUPERFICIE —</span>
+    </div>
+    <div class="reticle" aria-hidden="true"></div>
+    <div id="welcome" class="welcome">
+      <div class="intro">
+        <p class="eyebrow">OVERWORLD / TERRENO POR SEMILLA</p>
+        <h2>Camina por el paisaje.</h2>
+        <p>Una cápsula, un terreno de bloques y libertad para explorar. Vuela para ganar altura y vuelve a aterrizar donde quieras.</p>
+        <button id="enter-game" type="button" disabled>Entrar al mundo</button>
+        <p id="game-error" role="alert" class="note">Generando el chunk de inicio…</p>
+      </div>
+    </div>
+    <div class="quick-actions">
+      <button id="flight" type="button" aria-pressed="false">Volar · F</button>
+      <button id="camera" type="button">Cámara · V</button>
+      <button id="respawn" type="button">Volver · R</button>
+    </div>
+  </section>
+  <section class="legend-controls" aria-label="Controles del explorador">
+    <div><kbd>W A S D</kbd> / flechas mover · <kbd>Ratón</kbd> mirar · <kbd>Espacio</kbd> saltar</div>
+    <div><kbd>F</kbd> o doble <kbd>Espacio</kbd> vuelo · <kbd>Espacio</kbd> subir · <kbd>Shift</kbd> bajar · <kbd>Esc</kbd> liberar ratón</div>
+  </section>
+  <footer>Terreno y materiales didácticos de WorldLab. No incluye estructuras, decoración ni acuíferos vanilla.</footer>
+</body>
+</html>

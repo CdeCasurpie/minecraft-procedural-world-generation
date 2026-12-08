@@ -1,7 +1,7 @@
 """Vista web local, sin CDN, sin rutas de archivos suministradas por HTTP."""
 from __future__ import annotations
 
-import argparse
+import gzip
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -12,13 +12,22 @@ from urllib.parse import parse_qs, urlsplit
 from .core import Grid, HEIGHTMAPS, LIMIT, MAX_Y, MIN_Y, Status, seed64
 from .render import png
 from .service import Selection
-from .tiles import TemporaryTile
+from .tiles import TemporaryTile, TileCache
+from .voxels import MAX_CHUNK, MIN_CHUNK, format_info, volume
 from .worldgen.terrain import STAGES
 
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/3d": ("sandbox.html", "text/html; charset=utf-8"),
+    "/sandbox.css": ("sandbox.css", "text/css; charset=utf-8"),
+    "/sandbox.mjs": ("sandbox.mjs", "text/javascript; charset=utf-8"),
+    "/motion.mjs": ("motion.mjs", "text/javascript; charset=utf-8"),
+    "/voxel-mesh.mjs": ("voxel-mesh.mjs", "text/javascript; charset=utf-8"),
+    "/vendor/three.module.min.js": ("vendor/three.module.min.js", "text/javascript; charset=utf-8"),
+    "/vendor/three.core.min.js": ("vendor/three.core.min.js", "text/javascript; charset=utf-8"),
+    "/vendor/three-LICENSE.txt": ("vendor/three-LICENSE.txt", "text/plain; charset=utf-8"),
 }
 
 
@@ -50,6 +59,7 @@ class LabHTTPServer(ThreadingHTTPServer):
     def __init__(self, lab, port=8765, seed=42):
         self.lab, self.seed = lab, seed
         self.slots = BoundedSemaphore(3)
+        self.voxels = TileCache(cap=24 * 1024 * 1024, entries=384)
         super().__init__(("127.0.0.1", port), Handler)
 
     @property
@@ -58,17 +68,19 @@ class LabHTTPServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "WorldLab/0.1"
+    server_version = "WorldLab/0.2"
     timeout = 15
 
     def log_message(self, fmt, *args):
         if getattr(self.server, "verbose", False):
             super().log_message(fmt, *args)
 
-    def reply(self, body, kind, status=HTTPStatus.OK):
+    def reply(self, body, kind, status=HTTPStatus.OK, encoding=None):
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
+        if encoding:
+            self.send_header("Content-Encoding", encoding)
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -124,13 +136,26 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply((Path(__file__).parent / "static" / name).read_bytes(), mime)
         if path == "/api/info":
             return self.json({**lab.info(), "seed": str(self.server.seed)})
-        if path not in ("/api/tile", "/api/point", "/api/cut", "/api/metrics"):
+        if path == "/api/voxel-info":
+            return self.json(format_info())
+        if path not in ("/api/tile", "/api/point", "/api/cut", "/api/metrics", "/api/voxels"):
             return self.json({"error": "Ruta desconocida"}, HTTPStatus.NOT_FOUND)
         sel = selection(args, self.server.seed)
         x, z = (integer(args, axis, 0, -LIMIT, LIMIT-1) for axis in ("x", "z"))
         if not self.server.slots.acquire(timeout=8):
             return self.json({"error": "Motor ocupado; reintenta"}, HTTPStatus.SERVICE_UNAVAILABLE)
         try:
+            if path == "/api/voxels":
+                cx = integer(args, "cx", 0, MIN_CHUNK, MAX_CHUNK)
+                cz = integer(args, "cz", 0, MIN_CHUNK, MAX_CHUNK)
+                key = (sel.seed, cx, cz)
+
+                def generate_volume():
+                    terrain = lab.prediction(sel).terrain
+                    return gzip.compress(volume(terrain, cx, cz), compresslevel=3, mtime=0)
+
+                body = self.server.voxels.get(key, generate_volume)
+                return self.reply(body, "application/octet-stream", encoding="gzip")
             if path == "/api/point":
                 return self.json(lab.inspect(sel, x, z))
             step = integer(args, "step", 1, 1, 64)

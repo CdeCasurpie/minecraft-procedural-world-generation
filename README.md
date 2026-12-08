@@ -22,6 +22,23 @@ python -m venv .venv
 
 `prepare` lee los registros del cliente oficial instalado y guarda la tabla climática en `~/.cache/worldlab/`. Para ese comando, `verify` y `java-snapshot` hace falta **JDK 25+** en `PATH` y las bibliotecas locales de Minecraft. Si el juego está en otro sitio, usa `--jar` con el cliente y `--climate` para elegir la ubicación de la tabla. El visor, los renders y el motor Python no ejecutan Java. El modo Captura funciona sin JAR ni tabla.
 
+### Explorar en 3D
+
+Pulsa **Explorar en 3D** en el encabezado del atlas. Mantiene la semilla y abre en el chunk del punto inspeccionado (o del centro si no hay selección). Para partir de un punto concreto: **http://127.0.0.1:8765/3d?seed=42&x=-17&z=16**. Pulsa **Entrar al mundo**.
+
+| Control | Acción |
+|---|---|
+| `WASD` o flechas · `C` | Moverse · correr |
+| Ratón · rueda | Mirar · ajustar distancia en tercera persona |
+| `Espacio` | Saltar; mientras vuelas, subir |
+| `F` o doble `Espacio` | Activar/desactivar el vuelo |
+| `Shift` | Descender en vuelo |
+| `V` · `R` · `Esc` | Cambiar cámara · volver al inicio · liberar el ratón |
+
+Si el navegador no captura el ratón, mantén pulsado y arrastra para mirar. La demo necesita WebGL 2; el atlas 2D sigue disponible sin él. La cápsula tiene colisiones con el volumen de bloques, no solo con un mapa de alturas. La misma paleta didáctica se usa en el corte y en 3D: piedra/pizarra profunda por profundidad y nieve, grava, arena o césped según altitud y bioma. Se van cargando chunks al desplazarte. La demo es **terreno predicho**, no un cliente de Minecraft ni un visor 3D de capturas.
+
+![Cápsula en vuelo sobre terreno generado en WebGL](renders/visor-3d.png)
+
 ### Los tres modos
 
 | Modo | Qué hace |
@@ -65,6 +82,7 @@ Para repetir la prueba sin una partida:
 | [`worldgen/biomes.py`](worldlab/worldgen/biomes.py), [`surface.py`](worldlab/worldgen/surface.py) | Clima en rejilla *quart*, selección por distancia a intervalos y paleta didáctica separada. |
 | [`anvil/`](worldlab/anvil/) | NBT, empaquetado de paletas, regiones y adaptador de captura. |
 | [`service.py`](worldlab/service.py), [`server.py`](worldlab/server.py), [`tiles.py`](worldlab/tiles.py), [`static/`](worldlab/static/) | Selección de fuente, servidor local, caché y visualizador. Solo la interfaz corre en JavaScript. |
+| [`voxels.py`](worldlab/voxels.py), [`sandbox.mjs`](worldlab/static/sandbox.mjs), [`motion.mjs`](worldlab/static/motion.mjs) | Volúmenes generados en Python, malla local de bloques y controles/colisiones de la cápsula. |
 | [`render.py`](worldlab/render.py), [`export.py`](worldlab/export.py), [`compare.py`](worldlab/compare.py) | PNG, teselas de datos independientes del motor y métricas con máscara. |
 
 En Overworld normal 26.3, Python reimplementa el grafo de relieve, densidad y cuevas de ruido en un mundo nuevo sin adaptación a estructuras. El color del mapa y la capa de materiales **no** son `MaterialSystem` de Minecraft. La predicción no simula acuíferos locales, tallado por *carvers*, estructuras, decoración, vetas, actualización de mundos antiguos ni dimensiones adicionales. Para biomas, una coincidencia en rejilla *quart* no equivale al resultado de `BiomeManager` a nivel de bloque; los empates se resuelven por orden de tabla, no con el R-tree de Java.
@@ -83,6 +101,7 @@ En Overworld normal 26.3, Python reimplementa el grafo de relieve, densidad y cu
 ```
 
 - [Resultados de validación](reports/Validacion%20WorldLab.md) y [renders](renders/).
+- [Pruebas y arquitectura de la demo 3D](docs/3D.md).
 - [Guion técnico de YouTube](docs/VIDEO.md).
 - [Contrato de exportación y ruta de port a Roblox](docs/ROBLOX.md).
 - [Fuentes archivadas](referencias/documentacion/README.md), [notas del JAR](research_notes/Generaci%C3%B3n%20de%20mundos%20Minecraft/instalacion.md) y [Worldsmith](referencias/worldsmith/) como referencia externa. Su objetivo es 26.2; **no** es una dependencia del motor.
