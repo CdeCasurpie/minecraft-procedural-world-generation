@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.build/
+/build/
+/referencias/worldsmith/
+/referencias/documentacion/minecraftdocs/
+/referencias/documentacion/*.html
+*.class
+*.jar
+*.mca
+*.mcc
+*.dat
+logs/
