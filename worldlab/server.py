@@ -25,6 +25,9 @@ STATIC = {
     "/sandbox.mjs": ("sandbox.mjs", "text/javascript; charset=utf-8"),
     "/motion.mjs": ("motion.mjs", "text/javascript; charset=utf-8"),
     "/voxel-mesh.mjs": ("voxel-mesh.mjs", "text/javascript; charset=utf-8"),
+    "/trace-view.mjs": ("trace-view.mjs", "text/javascript; charset=utf-8"),
+    "/trace-worker.mjs": ("trace-worker.mjs", "text/javascript; charset=utf-8"),
+    "/trace-core.mjs": ("trace-core.mjs", "text/javascript; charset=utf-8"),
     "/vendor/three.module.min.js": ("vendor/three.module.min.js", "text/javascript; charset=utf-8"),
     "/vendor/three.core.min.js": ("vendor/three.core.min.js", "text/javascript; charset=utf-8"),
     "/vendor/three-LICENSE.txt": ("vendor/three-LICENSE.txt", "text/plain; charset=utf-8"),
@@ -68,7 +71,7 @@ class LabHTTPServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "WorldLab/0.2"
+    server_version = "WorldLab/0.3"
     timeout = 15
 
     def log_message(self, fmt, *args):
@@ -87,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; "
-                         "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+                         "connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
         self.end_headers()
         try:
             self.wfile.write(body)

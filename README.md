@@ -39,6 +39,8 @@ Si el navegador no captura el ratón, mantén pulsado y arrastra para mirar. La 
 
 ![Cápsula en vuelo sobre terreno generado en WebGL](renders/visor-3d.png)
 
+En esa misma vista pulsa **P** o el botón de modo para alternar entre **Viewport WebGL** y **Path tracer CPU** sin cambiar de posición. El segundo dibuja sombras, luz indirecta y agua con reflejo y refracción aproximados. Trabaja en baja resolución y mejora la imagen al detenerte. Puedes [abrir directamente en modo CPU](http://127.0.0.1:8765/3d?seed=42&x=-17&z=16&renderer=cpu), incluso si WebGL no está disponible. [Captura del path tracer](renders/pathtracer.png).
+
 ### Los tres modos
 
 | Modo | Qué hace |

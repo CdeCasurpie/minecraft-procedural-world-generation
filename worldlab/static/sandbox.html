@@ -15,16 +15,19 @@
     <div class="brand"><h1>WorldLab</h1><p>EXPLORADOR 3D</p></div>
     <span class="version">26.3 <span>·</span> PREDICCIÓN</span>
     <a class="link-pill" id="back-atlas" href="/">← Atlas 2D</a>
+    <button id="render-mode" type="button" aria-pressed="false" disabled title="Alternar renderer (P)">Viewport WebGL · P</button>
     <span class="status" id="stream-status" role="status">Conectando…</span>
   </header>
   <section id="world" aria-label="Paisaje transitable de WorldLab">
     <canvas id="game" tabindex="0" aria-label="Paisaje 3D. Pulsa el botón Entrar para manejar la cápsula."></canvas>
+    <canvas id="trace-view" aria-hidden="true" hidden></canvas>
     <div class="world-hud" aria-label="Estado del personaje">
       <span id="world-coords" class="hud-data">X — · Y — · Z —</span>
       <span id="move-mode" class="hud-data">EN TIERRA</span>
       <span id="seed-hud" class="hud-data">SEMILLA —</span>
       <span id="camera-hud" class="hud-data">3.ª PERSONA</span>
       <span id="material-hud" class="hud-data">SUPERFICIE —</span>
+      <span id="trace-status" class="hud-data" hidden></span>
     </div>
     <div class="reticle" aria-hidden="true"></div>
     <div id="welcome" class="welcome">
@@ -45,6 +48,7 @@
   <section class="legend-controls" aria-label="Controles del explorador">
     <div><kbd>W A S D</kbd> / flechas mover · <kbd>Ratón</kbd> mirar · <kbd>Espacio</kbd> saltar</div>
     <div><kbd>F</kbd> o doble <kbd>Espacio</kbd> vuelo · <kbd>Espacio</kbd> subir · <kbd>Shift</kbd> bajar · <kbd>Esc</kbd> liberar ratón</div>
+    <div><kbd>P</kbd> alternar WebGL / path tracer CPU</div>
   </section>
   <footer>Terreno y materiales didácticos de WorldLab. No incluye estructuras, decoración ni acuíferos vanilla.</footer>
 </body>

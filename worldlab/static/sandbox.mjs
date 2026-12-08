@@ -1,6 +1,7 @@
 import * as THREE from "/vendor/three.module.min.js";
 import {Capsule, HEIGHT, RADIUS} from "/motion.mjs";
 import {Chunk, meshChunk} from "/voxel-mesh.mjs";
+import {TraceView} from "/trace-view.mjs";
 
 const $ = id => document.getElementById(id);
 const clamp = (v,lo,hi) => Math.min(hi,Math.max(lo,v));
@@ -29,11 +30,12 @@ function materialGeometry(data) {
 }
 
 class Stream {
-  constructor(scene, seed, format, origin) {
+  constructor(scene, seed, format, origin, withMeshes) {
     this.scene = scene;
     this.seed = seed;
     this.format = format;
     this.origin = origin;
+    this.withMeshes = withMeshes;
     this.items = new Map();
     this.pending = new Map();
     this.errors = new Map();
@@ -66,14 +68,17 @@ class Stream {
     const data = new Uint8Array(await response.arrayBuffer());
     if (signal?.aborted) return null;
     const chunk = new Chunk(cx,cz,data,this.format);
-    const output = meshChunk(chunk,this.colors);
     const group = new THREE.Group();
     group.position.set(cx*chunk.size-this.origin.x,0,cz*chunk.size-this.origin.z);
-    for (const [sh, mat] of [[output.land,this.land],[output.water,this.water]]) {
-      if (sh.position.length) group.add(new THREE.Mesh(materialGeometry(sh),mat));
+    if (this.withMeshes) {
+      const output = meshChunk(chunk,this.colors);
+      for (const [sh, mat] of [[output.land,this.land],[output.water,this.water]]) {
+        if (sh.position.length) group.add(new THREE.Mesh(materialGeometry(sh),mat));
+      }
     }
     this.scene.add(group);
     this.items.set(keyOf(cx,cz), {cx,cz,chunk,group});
+    this.onChange?.("add",cx,cz,chunk);
     return chunk;
   }
   schedule(x,z,radius) {
@@ -86,6 +91,7 @@ class Stream {
       this.scene.remove(item.group);
       for (const mesh of item.group.children) mesh.geometry.dispose();
       this.items.delete(key);
+      this.onChange?.("remove",item.cx,item.cz,item.chunk);
     }
     for (const [key,req] of this.pending) {
       if (distance(req.x,req.z) > radius+1) req.controller.abort();
@@ -163,17 +169,13 @@ async function start() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xa1ccdc);
   scene.fog = new THREE.Fog(0xa1ccdc,22,49);
-  let renderer;
+  let renderer=null, webgl=true;
   try {
     renderer = new THREE.WebGLRenderer({canvas,antialias:true});
   } catch {
-    throw new Error("No se pudo iniciar WebGL 2. Abre el atlas 2D o usa un navegador con WebGL habilitado.");
+    webgl=false;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-  canvas.addEventListener("webglcontextlost", e => {
-    e.preventDefault();
-    $("stream-status").textContent = "WebGL se desconectó; recarga la página";
-  });
+  renderer?.setPixelRatio(Math.min(devicePixelRatio,1.7));
   const camera = new THREE.PerspectiveCamera(69,1,.04,200);
   const hemi = new THREE.HemisphereLight(0xf0fbff,0x69706b,1.55);
   const sun = new THREE.DirectionalLight(0xffe4bd,2);
@@ -181,15 +183,47 @@ async function start() {
   scene.add(hemi,sun);
   const avatar = character();
   scene.add(avatar);
-  const stream = new Stream(scene,seed,format,origin);
+  const stream = new Stream(scene,seed,format,origin,!!renderer);
   const player = new Capsule(format.water);
+  let useTrace=false;
+  const renderButton=$("render-mode"), traceStatus=$("trace-status");
+  const trace=new TraceView($("trace-view"),traceStatus,message=>{
+    setRenderMode(false);
+    traceStatus.hidden=false;
+    traceStatus.textContent=`Path tracer: ${message}`;
+  });
+  stream.onChange=(...args)=>trace.chunk(...args);
+  function setRenderMode(on) {
+    useTrace=on;
+    renderButton.setAttribute("aria-pressed",String(on));
+    renderButton.textContent=on?"Path tracer CPU · P":"Viewport WebGL · P";
+    if (on) {
+      try {trace.start(format,origin,stream.items.values());}
+      catch (e) {
+        setRenderMode(false);
+        traceStatus.hidden=false;
+        traceStatus.textContent=e.message;
+      }
+    } else trace.stop();
+  }
+  canvas.addEventListener("webglcontextlost",e=>{
+    e.preventDefault();
+    webgl=false;
+    renderButton.disabled=true;
+    setRenderMode(true);
+  });
+  canvas.addEventListener("webglcontextrestored",()=>{
+    webgl=true;
+    renderButton.disabled=false;
+    renderButton.title="Alternar renderer (P)";
+  });
   const initial = await stream.load(origin.x/size,origin.z/size);
   const respawn = spawnPosition(initial,x,z,format.sea);
   player.teleport(respawn);
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w,h,false);
+    renderer?.setSize(w,h,false);
     camera.aspect = w/h;
     camera.updateProjectionMatrix();
   }
@@ -202,7 +236,7 @@ async function start() {
   const pressed = new Set();
   const forward = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3();
   const keys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
-    "Space","ShiftLeft","ShiftRight","KeyC","KeyF","KeyV","KeyR"]);
+    "Space","ShiftLeft","ShiftRight","KeyC","KeyF","KeyV","KeyR","KeyP"]);
   const lock = () => {
     try {
       canvas.requestPointerLock?.()?.catch(() => {}); // drag-to-look works without pointer lock
@@ -233,6 +267,10 @@ async function start() {
   $("flight").onclick = () => { if (enabled) { flight(); canvas.focus(); } };
   $("camera").onclick = () => { if (enabled) { changeCamera(); canvas.focus(); } };
   $("respawn").onclick = () => { if (enabled) { reset(); canvas.focus(); } };
+  renderButton.disabled=!webgl;
+  if (!webgl) renderButton.title="WebGL 2 no está disponible. El modo CPU sigue funcionando.";
+  if (!webgl || query.get("renderer")==="cpu") setRenderMode(true);
+  renderButton.onclick=()=>{setRenderMode(!useTrace);if(enabled) canvas.focus();};
   window.addEventListener("keydown", e => {
     if (e.code === "Escape" && document.pointerLockElement === canvas) {
       document.exitPointerLock();
@@ -251,6 +289,7 @@ async function start() {
     if (e.code === "KeyF") { flight(); lastSpace=-Infinity; }
     if (e.code === "KeyV") changeCamera();
     if (e.code === "KeyR") reset();
+    if (e.code === "KeyP" && webgl) setRenderMode(!useTrace);
   });
   window.addEventListener("keyup", e => pressed.delete(e.code));
   window.addEventListener("blur", () => { pressed.clear(); drag=false; jump=false; });
@@ -300,6 +339,16 @@ async function start() {
     }
   }
   const has = (...list) => list.some(k => pressed.has(k));
+  const axisX = new THREE.Vector3(), axisY = new THREE.Vector3(), axisZ = new THREE.Vector3();
+  const scaleY = Math.tan(camera.fov*Math.PI/360);
+  function traceCamera() {
+    axisX.set(1,0,0).applyQuaternion(camera.quaternion);
+    axisY.set(0,1,0).applyQuaternion(camera.quaternion);
+    axisZ.set(0,0,-1).applyQuaternion(camera.quaternion);
+    return {eye:camera.position.toArray(),right:axisX.toArray(),up:axisY.toArray(),forward:axisZ.toArray(),
+      scaleY,scaleX:scaleY*camera.aspect,
+      person:third?[avatar.position.x,avatar.position.y,avatar.position.z,RADIUS,HEIGHT]:null};
+  }
   const input = () => ({
     side:Number(has("KeyD","ArrowRight"))-Number(has("KeyA","ArrowLeft")),
     forward:Number(has("KeyW","ArrowUp"))-Number(has("KeyS","ArrowDown")),
@@ -325,10 +374,13 @@ async function start() {
       $("stream-status").textContent=stream.errors.size ? `Chunks: ${ready} · reintentando` : `● Chunks ${ready} · ${cx}, ${cz}`;
       $("back-atlas").href="/?"+new URLSearchParams({seed,x:Math.floor(x),z:Math.floor(z)});
       Object.assign(canvas.dataset,{ready:"true",chunks:ready,x,y,z,mode,camera:third ? "third" : "first",
-        pitch:pitch.toFixed(3),triangles:renderer.info.render.triangles});
+        pitch:pitch.toFixed(3),triangles:renderer?.info.render.triangles ?? 0});
     }
     view();
-    renderer.render(scene,camera);
+    if (useTrace) {
+      const pose=[...camera.position.toArray(),...camera.quaternion.toArray(),...avatar.position.toArray(),Number(third)];
+      trace.tick(now,pose,camera.aspect,traceCamera);
+    } else if (webgl) renderer.render(scene,camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
