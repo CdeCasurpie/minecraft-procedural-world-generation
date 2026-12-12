@@ -37,12 +37,27 @@ def run(chromium, screenshot):
                 screenshot.parent.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(screenshot))
 
+            for width, height in [(320, 640), (390, 844), (640, 370), (768, 1024), (823, 890), (1024, 768), (1440, 900)]:
+                page.set_viewport_size({"width": width, "height": height})
+                assert page.evaluate("""() => {
+                    const width = document.documentElement.clientWidth;
+                    const nav = [...document.querySelectorAll(".cover-nav a")].map(a => a.getBoundingClientRect());
+                    const title = document.querySelector(".cover h1").getBoundingClientRect();
+                    const art = document.querySelector(".cover-art").getBoundingClientRect();
+                    return document.documentElement.scrollWidth === width &&
+                        nav.every(rect => rect.left >= 0 && rect.right <= width && rect.height >= 44) &&
+                        (title.right <= art.left || title.bottom <= art.top);
+                }"""), (width, height)
+            page.set_viewport_size({"width": 959, "height": 542})
+
             page.get_by_role("link", name="Explicación", exact=True).click()
             expect(page).to_have_url(re.compile(r"#explicacion$"))
             expect(page.locator(".chapters details[open]")).to_have_count(1)
             guide = page.locator(".chapters details").nth(2)
             guide.locator("summary").click()
             expect(guide.locator("ol")).to_be_visible()
+            page.locator("#plan-figuras summary").click()
+            expect(page.locator("#plan-figuras li")).to_have_count(6)
 
             page.get_by_role("link", name="Demo", exact=True).click()
             expect(page.locator("#demo-2d")).to_be_visible()
@@ -91,7 +106,23 @@ def run(chromium, screenshot):
             mobile.locator("#atlas-options").click()
             expect(mobile.locator("#seed")).to_be_visible()
             assert mobile.evaluate("document.scrollingElement.scrollHeight === innerHeight")
-            print("Portada, móvil, capas, atlas sin scroll y cambio a 3D con CPU incrustado: OK")
+            mobile.goto(server.url + "/3d?seed=42&x=-17&z=16")
+            mobile.locator("#enter-game").click(timeout=30_000)
+            expect(mobile.get_by_role("button", name="Avanzar")).to_be_visible()
+            mobile.locator("#world-controls summary").click()
+            mobile.locator("#flight").click()
+            mobile.locator("#world-controls summary").click()
+            climb = mobile.get_by_role("button", name="Saltar o subir").bounding_box()
+            game = mobile.locator("#game")
+            start_y = float(game.get_attribute("data-y"))
+            mobile.mouse.move(climb["x"] + climb["width"]/2, climb["y"] + climb["height"]/2)
+            mobile.mouse.down()
+            try:
+                mobile.wait_for_function("y => Number(document.querySelector('#game').dataset.y) > y + 1",
+                                         arg=start_y, timeout=10000)
+            finally:
+                mobile.mouse.up()
+            print("Portada responsive, capas, atlas sin scroll, 3D con CPU y vuelo táctil: OK")
         finally:
             browser.close()
             server.shutdown()

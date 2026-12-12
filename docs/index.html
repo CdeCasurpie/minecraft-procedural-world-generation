@@ -98,7 +98,7 @@
         <h2 id="explanation-title">Explicación</h2>
       </header>
       <div class="prose">
-        <p>Esta es la estructura de la futura explicación. La introducción incluye un ejemplo; los capítulos y los diagramas detallados se desarrollarán después.</p>
+        <p>La explicación seguirá una misma consulta, desde la semilla hasta lo que aparece en los visores. La introducción ya incluye un ejemplo. El último desplegable enumera las figuras previstas para desarrollar el resto.</p>
         <div class="chapters">
           <details open>
             <summary><span>01</span> Introducción</summary>
@@ -132,6 +132,20 @@
             <summary><span>04</span> Validación y referencias</summary>
             <div class="chapter-copy">
               <p>Se distinguirán las consultas comparadas con Java de las aproximaciones del visor. La explicación del rediseño histórico se apoyará en <a href="https://www.youtube.com/watch?v=ob3VwY4JyzE">la charla de Henrik Kniberg</a>; para la terminología técnica, se consultará <a href="https://minecraftdocs.dev/systems/worldgen/">MinecraftDocs</a>.</p>
+            </div>
+          </details>
+          <details id="plan-figuras">
+            <summary><span>05</span> Plan de capítulos y figuras</summary>
+            <div class="chapter-copy">
+              <ol>
+                <li><strong>Semilla y coordenadas.</strong> Cuadrícula SVG para ubicar el punto <code>(−17, 63, 16)</code> con semilla <code>42</code> y seguir la división entre bloque, chunk e índice local.</li>
+                <li><strong>Ruido y relieve.</strong> Curvas SVG de octavas, su suma y una spline de relieve, con ejes y valores muestreados del motor Python.</li>
+                <li><strong>Densidad y cuevas.</strong> Comparador de dos cortes de la misma línea: relieve sin cuevas frente a densidad final. La escala compartida marcará <code>d = 0</code> para mostrar qué cambia.</li>
+                <li><strong>Biomas, materiales y agua.</strong> Rejilla <code>4×4×4</code> y mapa a dos alturas, más un corte anotado. Las figuras distinguirán clasificación climática, paleta didáctica y acuíferos no implementados.</li>
+                <li><strong>Implementación y visores.</strong> Dos esquemas generados con HTML y CSS: orden del chunk real en Java 26.3 y recorrido de una consulta en WorldLab, desde Python hasta el atlas o la malla 3D.</li>
+                <li><strong>Validación.</strong> Mapa de diferencias y tabla de métricas generados desde los resultados de las pruebas. Se distinguirán el oráculo Java, una región guardada y la captura sintética de la web.</li>
+              </ol>
+              <p>Cada figura incluirá versión, semilla, coordenadas y una descripción legible. La parte técnica enlazará el script que la reproduce y las consultas del ejemplo.</p>
             </div>
           </details>
         </div>

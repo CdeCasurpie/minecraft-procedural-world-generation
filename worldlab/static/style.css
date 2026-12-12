@@ -115,6 +115,8 @@ canvas.dragging { cursor: grabbing; }
   .top .version, .top .status, .toolbar #lod, .atlas .brand p { display: none; }
   .top .link-pill { font-size: 11px; }
   #atlas-options { margin-left: auto; }
+  .atlas .controls { top: 78px; }
+  .toolbar { position: relative; z-index: 3; }
   .zoom button { width: 27px; padding-inline: 3px; }
   .maps:has(.pane:nth-child(3)) { grid-template-columns: minmax(0,1fr); }
   .details { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 6px; }

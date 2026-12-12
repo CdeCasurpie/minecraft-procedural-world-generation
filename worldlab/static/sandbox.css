@@ -41,6 +41,24 @@ kbd { font: 11px ui-monospace, monospace; color: var(--muted); }
 #trace-quality output { color: var(--green-ink); font: 11px ui-monospace, monospace; }
 #pointer-note { position: absolute; bottom: 12px; right: 12px; max-width: min(230px, calc(100% - 24px));
   margin: 0; background: #fbfcf8; border: 1px solid #353e35; padding: 6px 9px; font-size: 11px; }
+.touch-move { display: none; }
+@media (any-pointer: coarse) {
+  .touch-move { position: absolute; bottom: 73px; right: 8px; display: grid;
+    grid-template-columns: repeat(4, 42px); gap: 4px; touch-action: none; }
+  .touch-move button { height: 42px; font-size: 17px; line-height: 1; user-select: none; touch-action: none; }
+  .touch-move button:active { background: var(--accent); }
+  .touch-move button:first-child { grid-area: 1 / 2; }
+  .touch-move button:nth-child(2) { grid-area: 2 / 1; }
+  .touch-move button:nth-child(3) { grid-area: 2 / 2; }
+  .touch-move button:nth-child(4) { grid-area: 2 / 3; }
+  .touch-move button:nth-child(5) { grid-area: 1 / 4; }
+  .touch-move button:nth-child(6) { grid-area: 2 / 4; }
+  .world-menu { z-index: 1; }
+  #pointer-note { bottom: 12px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  #pointer-toggle { display: none; }
+}
 @media (max-width: 510px) {
   .world-heading, .world-hud { left: 6px; }
   .world-heading, .world-menu { top: 6px; }

@@ -239,10 +239,10 @@ async function start() {
   const defaultPitch = -.50;
   let yaw=0, pitch=defaultPitch, distance=5.5, third=true, enabled=false;
   let jump=false, lastSpace=-Infinity, drag=null, lockedAt=-Infinity;
-  const pressed = new Set();
+  const pressed = new Set(), touchKeys = new Map();
   const pointerButton=$("pointer-toggle"), pointerNote=$("pointer-note"), controls=$("world-controls");
   const isLocked=() => document.pointerLockElement === canvas;
-  const clearInput=() => {pressed.clear(); jump=false; drag=null; lastSpace=-Infinity;};
+  const clearInput=() => {pressed.clear(); touchKeys.clear(); jump=false; drag=null; lastSpace=-Infinity;};
   const forward = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3();
   const keys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
     "Space","ShiftLeft","ShiftRight","KeyC","KeyF","KeyV","KeyR","KeyP"]);
@@ -263,6 +263,7 @@ async function start() {
   const enter = () => {
     enabled = true;
     $("welcome").hidden = true;
+    document.querySelector(".touch-move").hidden = false;
     for (const id of ["pointer-toggle", "flight", "camera", "respawn"]) $(id).disabled = false;
     canvas.focus({preventScroll:true});
   };
@@ -281,7 +282,9 @@ async function start() {
   };
   $("enter-game").onclick = enter;
   $("enter-game").disabled = false;
-  $("game-error").textContent = "WASD para moverte · arrastra para mirar.";
+  $("game-error").textContent = matchMedia("(pointer: coarse)").matches
+    ? "Usa las flechas en pantalla · arrastra para mirar."
+    : "WASD para moverte · arrastra para mirar.";
   pointerButton.onclick = togglePointer;
   $("flight").onclick = () => { if (enabled) flight(); };
   $("camera").onclick = () => { if (enabled) changeCamera(); };
@@ -339,6 +342,18 @@ async function start() {
   for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
     canvas.addEventListener(event, e => { if (drag?.id === e.pointerId) drag=null; });
   }
+  for (const control of document.querySelectorAll("[data-move]")) {
+    control.addEventListener("pointerdown", e => {
+      if (!enabled || e.button !== 0) return;
+      e.preventDefault();
+      control.setPointerCapture(e.pointerId);
+      touchKeys.set(e.pointerId, control.dataset.move);
+      if (control.dataset.move === "Space") jump = true;
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      control.addEventListener(event, e => touchKeys.delete(e.pointerId));
+    }
+  }
   window.addEventListener("pointermove", e => {
     if (!enabled) return;
     let dx, dy;
@@ -384,7 +399,6 @@ async function start() {
       camera.lookAt(eye.copy(aim).add(forward));
     }
   }
-  const has = (...list) => list.some(k => pressed.has(k));
   const axisX = new THREE.Vector3(), axisY = new THREE.Vector3(), axisZ = new THREE.Vector3();
   const scaleY = Math.tan(camera.fov*Math.PI/360);
   function traceCamera() {
@@ -395,12 +409,16 @@ async function start() {
       scaleY,scaleX:scaleY*camera.aspect,
       person:third?[avatar.position.x,avatar.position.y,avatar.position.z,RADIUS,HEIGHT]:null};
   }
-  const input = () => ({
-    side:Number(has("KeyD","ArrowRight"))-Number(has("KeyA","ArrowLeft")),
-    forward:Number(has("KeyW","ArrowUp"))-Number(has("KeyS","ArrowDown")),
-    up:has("Space"), down:has("ShiftLeft","ShiftRight"), jump,
-    sprint:has("KeyC"),
-  });
+  const input = () => {
+    const held = touchKeys.size ? new Set(touchKeys.values()) : pressed;
+    const has = (...list) => list.some(k => pressed.has(k) || held.has(k));
+    return {
+      side:Number(has("KeyD","ArrowRight"))-Number(has("KeyA","ArrowLeft")),
+      forward:Number(has("KeyW","ArrowUp"))-Number(has("KeyS","ArrowDown")),
+      up:has("Space"), down:has("ShiftLeft","ShiftRight"), jump,
+      sprint:has("KeyC"),
+    };
+  };
   let previous=performance.now(), statusTime=-Infinity;
   function frame(now) {
     requestAnimationFrame(frame);
