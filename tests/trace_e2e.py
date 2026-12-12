@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 import io
 import os
 from pathlib import Path
-import re
 from threading import Thread
 
 from PIL import Image
@@ -44,6 +43,9 @@ def run(executable, screenshot):
             page.keyboard.press("KeyP")
             expect(switch).to_have_attribute("aria-pressed","true")
             expect(trace).to_be_visible()
+            expect(trace).to_have_attribute("data-shared","true")
+            logical=page.evaluate("navigator.hardwareConcurrency")
+            expect(trace).to_have_attribute("data-workers",str(min(12,max(1,logical-1))))
             until(lambda:int(game.get_attribute("data-chunks") or 0)>=49,"No cargó el paisaje",timeout=55)
             expect(trace).to_have_attribute("data-spp","12",timeout=25000)
             assert float(game.get_attribute("data-y"))>y+7
@@ -56,11 +58,32 @@ def run(executable, screenshot):
                 screenshot.parent.mkdir(parents=True,exist_ok=True)
                 page.screenshot(path=str(screenshot))
             ms=float(trace.get_attribute("data-ms"))
+            page.keyboard.press("Escape")
+            page.locator("#world-controls summary").click()
+            width,bounces=page.locator("#trace-width"),page.locator("#trace-bounces")
+            width.press("Home")
+            expect(width).to_have_value("64")
+            width.press("ArrowRight")
+            expect(trace).to_have_attribute("width","80")
+            bounces.press("End")
+            expect(bounces).to_have_value("6")
+            expect(trace).to_have_attribute("data-bounces","6")
+            bounces.press("Home")
+            expect(trace).to_have_attribute("data-bounces","0")
+            page.evaluate("""() => {
+                for (const [id,value] of [["trace-width",160],["trace-bounces",2]]) {
+                    const element=document.getElementById(id);
+                    element.value=value;
+                    element.dispatchEvent(new Event("input",{bubbles:true}));
+                }
+                document.getElementById("game").focus();
+            }""")
+            expect(trace).to_have_attribute("data-bounces","2")
             y=float(game.get_attribute("data-y"))
             page.keyboard.down("Space")
             try:
-                expect(trace).to_have_attribute("width",re.compile(r"^(64|80|96)$"))
                 expect(trace).to_have_attribute("data-spp","1")
+                assert 48<=int(trace.get_attribute("width"))<=160
                 until(lambda:float(game.get_attribute("data-y"))>y+.85,"Se bloquearon los controles")
                 moving_ms=float(trace.get_attribute("data-ms"))
             finally:
@@ -71,7 +94,7 @@ def run(executable, screenshot):
             expect(trace).to_be_hidden()
             assert float(game.get_attribute("data-y"))>=y-.2
             assert not errors,errors
-            print(f"CPU/WebGL: convergencia, controles y vuelta al viewport OK; "
+            print(f"CPU/WebGL: {logical} lógicos, convergencia, sliders, controles y vuelta al viewport OK; "
                   f"muestra quieta {ms:.1f} ms, en marcha {moving_ms:.1f} ms")
             browser.close()
             browser = pw.chromium.launch(executable_path=executable,headless=True,args=["--disable-webgl"])
@@ -82,6 +105,18 @@ def run(executable, screenshot):
             until(lambda:float(fallback.locator("#trace-view").get_attribute("data-ms") or 0)>0,
                   "No arrancó sin WebGL",timeout=30)
             print("CPU sin WebGL: el worker dibujó un fotograma con WebGL desactivado")
+            transfer=browser.new_page(viewport={"width":800,"height":600})
+            def strip_isolation(route):
+                response=route.fetch()
+                headers={k:v for k,v in response.headers.items()
+                         if k not in ("cross-origin-opener-policy","cross-origin-embedder-policy")}
+                route.fulfill(response=response,headers=headers)
+            transfer.route("**/3d?*",strip_isolation)
+            transfer.goto(server.url+"/3d?seed=42&x=-17&z=16&workers=2")
+            expect(transfer.locator("#trace-view")).to_have_attribute("data-shared","false",timeout=20000)
+            until(lambda:float(transfer.locator("#trace-view").get_attribute("data-ms") or 0)>0,
+                  "No se compuso el frame con buffers transferibles",timeout=20)
+            print("CPU sin memoria compartida: el pool dibujó con buffers transferibles")
         finally:
             browser.close()
             server.shutdown()

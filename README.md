@@ -1,17 +1,16 @@
-# WorldLab · Minecraft Java 26.3
+# WorldLab — Minecraft Procedural World Generation
 
-Visualizador interactivo y motor de generación en Python para explicar el Overworld por capas. La referencia es el [cliente oficial 26.3](referencias/mojang/26.3.version.json), no el `.jar` de SKlauncher. El programa no abre Minecraft, no pide credenciales y no modifica partidas.
+**Autor:** César Aarón Perales Rosales ([CdeCasurpie](https://github.com/CdeCasurpie)). Proyecto personal independiente: una reimplementación parcial en Python de la generación procedural del Overworld de Minecraft Java 26.3, con un atlas 2D y un explorador 3D. La referencia de validación es el [cliente oficial 26.3](referencias/mojang/26.3.version.json). El programa no abre Minecraft, no pide credenciales y no modifica partidas.
+
+**[Sitio público](https://cdecasurpie.github.io/minecraft-procedural-world-generation/)** · [Validación contra Java](reports/Validacion%20WorldLab.md) · [Diseño editorial](docs/DISEÑO-EDITORIAL.md)
+
+GitHub Pages muestra la portada, la explicación y muestras seleccionables de las dos demos. No ejecuta el servidor Python: para generar terreno con otras semillas, inspeccionar coordenadas o recorrerlo en 3D, usa la versión local.
 
 ![Vista del visor con predicción, captura y diferencia](renders/visor.png)
 
-## Abrir el visor en esta máquina
+## Ejecutar WorldLab en local
 
-```bash
-cd /home/cesar/Documentos/Proyectos/MinecraftWorldGeneration
-.venv/bin/worldlab serve --snapshot .build/java-reference --open
-```
-
-Abre **http://127.0.0.1:8765** si `xdg-open` no lanza el navegador. `Ctrl+C` detiene el servidor. `--port 0` elige un puerto libre. En otra máquina:
+Desde la raíz del repositorio, con el cliente oficial de Minecraft Java 26.3 instalado:
 
 ```bash
 python -m venv .venv
@@ -19,6 +18,8 @@ python -m venv .venv
 .venv/bin/worldlab prepare
 .venv/bin/worldlab serve --open
 ```
+
+Abre **http://127.0.0.1:8765** si no se abre el navegador. `Ctrl+C` detiene el servidor. `--port 0` elige un puerto libre.
 
 `prepare` lee los registros del cliente oficial instalado y guarda la tabla climática en `~/.cache/worldlab/`. Para ese comando, `verify` y `java-snapshot` hace falta **JDK 25+** en `PATH` y las bibliotecas locales de Minecraft. Si el juego está en otro sitio, usa `--jar` con el cliente y `--climate` para elegir la ubicación de la tabla. El visor, los renders y el motor Python no ejecutan Java. El modo Captura funciona sin JAR ni tabla.
 
@@ -35,11 +36,11 @@ Pulsa **Explorar en 3D** en el encabezado del atlas. Mantiene la semilla y abre 
 | `Shift` | Descender en vuelo |
 | `V` · `R` · `Esc` | Cambiar cámara · volver al inicio · liberar el ratón |
 
-Si el navegador no captura el ratón, mantén pulsado y arrastra para mirar. La demo necesita WebGL 2; el atlas 2D sigue disponible sin él. La cápsula tiene colisiones con el volumen de bloques, no solo con un mapa de alturas. La misma paleta didáctica se usa en el corte y en 3D: piedra/pizarra profunda por profundidad y nieve, grava, arena o césped según altitud y bioma. Se van cargando chunks al desplazarte. La demo es **terreno predicho**, no un cliente de Minecraft ni un visor 3D de capturas.
+Entras con el cursor libre: arrastra para mirar o usa **Capturar ratón** (`L`). La cápsula tiene colisiones con el volumen de bloques, no solo con un mapa de alturas. La misma paleta didáctica se usa en el corte y en 3D: piedra/pizarra profunda por profundidad y nieve, grava, arena o césped según altitud y bioma. Se van cargando chunks al desplazarte. La demo es **terreno predicho**, no un cliente de Minecraft ni un visor 3D de capturas.
 
 ![Cápsula en vuelo sobre terreno generado en WebGL](renders/visor-3d.png)
 
-En esa misma vista pulsa **P** o el botón de modo para alternar entre **Viewport WebGL** y **Path tracer CPU** sin cambiar de posición. El segundo dibuja sombras, luz indirecta y agua con reflejo y refracción aproximados. Trabaja en baja resolución y mejora la imagen al detenerte. Puedes [abrir directamente en modo CPU](http://127.0.0.1:8765/3d?seed=42&x=-17&z=16&renderer=cpu), incluso si WebGL no está disponible. [Captura del path tracer](renders/pathtracer.png).
+En esa misma vista pulsa **P** o usa el menú flotante **Controles** para alternar entre **WebGL** y el **trazador CPU** sin cambiar de posición. El trazador reparte el trabajo entre hilos de CPU y dibuja sombras, luz indirecta y agua con reflejo y refracción aproximados. En ese menú puedes fijar la **resolución máxima (64–384 px de ancho)** y el **límite de rebotes (0–6)**. Puedes [abrir directamente en modo CPU](http://127.0.0.1:8765/3d?seed=42&x=-17&z=16&renderer=cpu), incluso si WebGL no está disponible. [Captura del trazador](renders/pathtracer.png).
 
 ### Los tres modos
 
@@ -109,3 +110,18 @@ En Overworld normal 26.3, Python reimplementa el grafo de relieve, densidad y cu
 - [Fuentes archivadas](referencias/documentacion/README.md), [notas del JAR](research_notes/Generaci%C3%B3n%20de%20mundos%20Minecraft/instalacion.md) y [Worldsmith](referencias/worldsmith/) como referencia externa. Su objetivo es 26.2; **no** es una dependencia del motor.
 
 No publiques el JAR ni la caché de registros extraídos. Los colores y la interfaz no incorporan texturas de Mojang. Herramienta no afiliada a Mojang ni Microsoft.
+
+## Publicar cambios en GitHub Pages
+
+En **Settings → Pages → Build and deployment**, elige **Deploy from a branch**, selecciona **`main`** y **`/docs`**, y guarda. GitHub vuelve a desplegar al recibir cambios en esa carpeta.
+
+Cuando cambie la portada o sus muestras, actualiza la copia estática antes de enviar:
+
+```bash
+python3 tools/build_pages.py
+git add docs/
+git commit -m "Update GitHub Pages site"
+git push origin main
+```
+
+La fuente editable está en [`worldlab/static/`](worldlab/static/); no edites a mano `docs/index.html` ni los archivos de `docs/site/`. Incluye también en el commit los cambios a las fuentes que hayas editado.

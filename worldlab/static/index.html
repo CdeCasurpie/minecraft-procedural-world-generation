@@ -3,22 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>WorldLab · Atlas de generación</title>
+  <link rel="icon" type="image/png" href="/icono.png">
   <link rel="stylesheet" href="/style.css">
   <script defer src="/app.js"></script>
 </head>
-<body>
+<body class="atlas">
   <header class="top">
-    <div class="mark" aria-hidden="true">▧</div>
-    <div class="brand"><h1>WorldLab</h1><p>ATLAS DE GENERACIÓN</p></div>
+    <img class="mark" src="/icono.png" alt="" width="44" height="44">
+    <div class="brand"><h1>Atlas de generación</h1><p>WORLDLAB / CDECASURPIE</p></div>
     <div class="version">JAVA 26.3 <span>·</span> OVERWORLD</div>
-    <a id="open-3d" class="link-pill" href="/3d">Explorar en 3D ↗</a>
+    <a class="link-pill standalone" href="/" target="_top">Proyecto</a>
+    <a id="open-3d" class="link-pill standalone" href="/3d" target="_top">Explorar en 3D ↗</a>
     <div class="status" role="status" id="status">Conectando…</div>
   </header>
   <main>
-    <aside class="controls">
-      <p class="eyebrow">01 / FUENTE</p>
+    <aside class="controls" id="atlas-settings" aria-label="Ajustes del atlas">
+      <h2>Fuente de datos</h2>
       <nav aria-label="Fuente de los datos">
         <button id="predicted" data-mode="predicted" type="button" aria-pressed="true">Generar</button>
         <button id="observed" data-mode="observed" type="button" aria-pressed="false">Captura</button>
@@ -32,13 +34,46 @@
           <button id="apply-seed" type="button" aria-label="Aplicar semilla">→</button></div>
       </div>
       <hr>
-      <p class="eyebrow">02 / GENERACIÓN</p>
-      <label for="layer">Capa del mapa</label>
-      <select id="layer">
+      <h2>Generación</h2>
+      <div id="stage-row">
+        <label for="stage">Etapa del terreno</label>
+        <select id="stage">
+          <option value="relief">Relieve antes de cuevas</option>
+          <option value="density" selected>Densidad final</option>
+          <option value="material">Materiales didácticos</option>
+        </select>
+      </div>
+      <div id="heightmap-row">
+        <label for="heightmap">Qué cuenta como altura</label>
+        <select id="heightmap">
+          <option value="OCEAN_FLOOR">Suelo · solo sólidos</option>
+          <option value="WORLD_SURFACE">Superficie · incluye agua</option>
+          <option value="MOTION_BLOCKING">MOTION_BLOCKING</option>
+          <option value="MOTION_BLOCKING_NO_LEAVES">MOTION_BLOCKING_NO_LEAVES</option>
+        </select>
+      </div>
+      <p class="note" id="layer-note"></p>
+      <hr>
+      <h2>Navegación</h2>
+      <div class="coordinate-row">
+        <div><label for="jump-x">X</label><input id="jump-x" type="number" value="0"></div>
+        <div><label for="jump-z">Z</label><input id="jump-z" type="number" value="0"></div>
+        <button id="jump" type="button">Ir</button>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="chunks"> Mostrar cuadrícula de chunks</label>
+      <p class="note">Arrastra para mover el mapa. Usa la rueda para hacer zoom y haz clic para consultar un punto.</p>
+      <div id="map-error" class="error" role="alert" hidden></div>
+      <button id="retry" type="button" class="wide" hidden>Reintentar teselas</button>
+    </aside>
+    <section class="workbench" aria-label="Mapa y corte del mundo">
+      <div class="toolbar">
+        <div class="layer-picker">
+          <label for="layer">Capa</label>
+          <select id="layer">
         <optgroup label="Mapa">
           <option value="height">Altura</option><option value="surface">Material superior</option>
-          <option value="biome">Bioma en la Y elegida</option>
-          <option value="density">Densidad en la Y elegida</option>
+          <option value="biome">Biomas</option>
+          <option value="density">Densidad</option>
         </optgroup>
         <optgroup label="Campos de clima">
           <option value="temperature">Temperatura</option><option value="vegetation">Vegetación / humedad</option>
@@ -46,48 +81,19 @@
           <option value="depth">Profundidad</option><option value="ridges">Rareza (weirdness)</option>
           <option value="peaks">Picos y valles</option>
         </optgroup>
-      </select>
-      <div id="stage-row">
-        <label for="stage">Etapa explicada</label>
-        <select id="stage">
-          <option value="relief">01 · Relieve sin cuevas</option>
-          <option value="density" selected>02 · Densidad final</option>
-          <option value="material">03 · Materiales didácticos</option>
-        </select>
-      </div>
-      <label for="heightmap">Índice de altura</label>
-      <select id="heightmap">
-        <option value="OCEAN_FLOOR">OCEAN_FLOOR · sólidos</option>
-        <option value="WORLD_SURFACE">WORLD_SURFACE · incluye agua</option>
-        <option value="MOTION_BLOCKING">MOTION_BLOCKING</option>
-        <option value="MOTION_BLOCKING_NO_LEAVES">MOTION_BLOCKING_NO_LEAVES</option>
-      </select>
-      <div class="y-row"><label for="level">Nivel Y</label><input id="level" type="number" value="64" min="-64" max="319"></div>
-      <p class="note" id="layer-note"></p>
-      <hr>
-      <p class="eyebrow">03 / NAVEGACIÓN</p>
-      <div class="coordinate-row">
-        <div><label for="jump-x">X</label><input id="jump-x" type="number" value="0"></div>
-        <div><label for="jump-z">Z</label><input id="jump-z" type="number" value="0"></div>
-        <button id="jump" type="button">Ir</button>
-      </div>
-      <label class="checkbox"><input type="checkbox" id="chunks"> Mostrar cuadrícula de chunks</label>
-      <p class="note">Arrastra para mover el mapa. Rueda para acercar. Haz clic para inspeccionar y actualizar el corte.</p>
-      <div id="map-error" class="error" role="alert" hidden></div>
-      <button id="retry" type="button" class="wide" hidden>Reintentar teselas</button>
-    </aside>
-    <section class="workbench" aria-label="Mapa y corte del mundo">
-      <div class="toolbar">
-        <span class="eyebrow">PLANTA <span class="soft">/ X · Z</span></span>
+          </select>
+        </div>
+        <div class="y-row" id="level-row" hidden><label for="level">Y</label><input id="level" type="number" value="64" min="-64" max="319"></div>
         <span id="lod" class="tag">—</span>
         <div class="zoom"><button id="out" type="button" aria-label="Alejar">−</button>
           <button id="in" type="button" aria-label="Acercar">+</button></div>
+        <button type="button" id="atlas-options" aria-controls="atlas-settings" aria-expanded="false">Ajustes</button>
       </div>
       <div id="maps" class="maps"></div>
-      <div class="map-foot"><span id="cursor">X 0 · Z 0</span><span id="legend">—</span></div>
+      <div class="map-foot"><span id="cursor">X 0 · Z 0</span><div id="legend" aria-label="Leyenda de la capa">—</div></div>
       <div class="details">
         <section aria-label="Corte vertical">
-          <div class="section-head"><span class="eyebrow">CORTE <span class="soft">/ VERTICAL</span></span>
+          <div class="section-head"><h2>Corte vertical</h2>
             <select id="cut-axis" aria-label="Eje del corte"><option value="x">Eje X</option><option value="z">Eje Z</option></select>
             <select id="cut-kind" aria-label="Datos del corte"><option value="blocks">Bloques</option><option value="density">Densidad</option></select>
             <select id="cut-range" aria-label="Rango vertical"><option value="surface">Y −64…160</option>
@@ -98,7 +104,7 @@
           <p class="note" id="cut-caption">Elige un punto del mapa.</p>
         </section>
         <section aria-label="Valores en la posición">
-          <div class="section-head"><span class="eyebrow">INSPECTOR <span class="soft">/ PUNTO</span></span>
+          <div class="section-head"><h2>Inspector</h2>
             <button id="metrics" type="button" hidden>Medir 16×16</button></div>
           <div id="point">Selecciona una coordenada.</div>
           <div id="metric-summary" role="status"></div>
@@ -106,6 +112,5 @@
       </div>
     </section>
   </main>
-  <footer>WorldLab · Herramienta educativa no afiliada a Mojang. Semilla decimal exacta · Norte arriba (−Z).</footer>
 </body>
 </html>

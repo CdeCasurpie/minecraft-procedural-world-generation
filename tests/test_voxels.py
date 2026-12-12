@@ -54,6 +54,9 @@ class VolumeTests(unittest.TestCase):
                 for path, expected in (("/3d",b"Explorador 3D"),("/vendor/three-LICENSE.txt",b"MIT License")):
                     with urlopen(server.url+path,timeout=10) as r:
                         self.assertIn(expected,r.read())
+                for path in ("/", "/atlas?embed=1", "/3d?renderer=cpu", "/trace-worker.mjs"):
+                    with urlopen(server.url+path,timeout=10) as r:
+                        self.assertEqual(r.headers.get("Cross-Origin-Embedder-Policy"), "require-corp")
             finally:
                 server.shutdown()
                 worker.join()

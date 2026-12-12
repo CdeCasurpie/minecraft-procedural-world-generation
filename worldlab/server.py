@@ -17,7 +17,11 @@ from .voxels import MAX_CHUNK, MIN_CHUNK, format_info, volume
 from .worldgen.terrain import STAGES
 
 STATIC = {
-    "/": ("index.html", "text/html; charset=utf-8"),
+    "/": ("project.html", "text/html; charset=utf-8"),
+    "/atlas": ("index.html", "text/html; charset=utf-8"),
+    "/editorial.css": ("editorial.css", "text/css; charset=utf-8"),
+    "/project.js": ("project.js", "text/javascript; charset=utf-8"),
+    "/icono.png": ("icono.png", "image/png"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/3d": ("sandbox.html", "text/html; charset=utf-8"),
@@ -88,9 +92,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        resource = self.path.split("?", 1)[0]
+        if resource in ("/", "/atlas", "/3d", "/trace-worker.mjs"):
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        ancestors = "'self'" if resource in ("/atlas", "/3d") else "'none'"
+        frames = "'self'" if resource == "/" else "'none'"
         self.send_header("Content-Security-Policy",
                          "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; "
-                         "connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+                         f"connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors {ancestors}; "
+                         f"frame-src {frames}; form-action 'none'")
         self.end_headers()
         try:
             self.wfile.write(body)

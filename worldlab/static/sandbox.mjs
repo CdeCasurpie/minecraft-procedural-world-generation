@@ -160,6 +160,7 @@ async function start() {
   if (!app.jar) throw new Error("Se necesita el cliente oficial Java 26.3 para generar el terreno.");
   if (format.format !== "worldlab-voxel/1") throw new Error("El servidor no ofrece un formato de volumen compatible.");
   const query = new URLSearchParams(location.search);
+  if (query.has("embed")) document.body.classList.add("embedded");
   const seed = seedValue(query.get("seed"), app.seed);
   const {size, bounds:[lo,hi]} = format;
   const coordinate = (k,def) => clamp(Math.trunc(Number(query.get(k) ?? def) || 0),lo*size,(hi+1)*size-1);
@@ -187,16 +188,18 @@ async function start() {
   const player = new Capsule(format.water);
   let useTrace=false;
   const renderButton=$("render-mode"), traceStatus=$("trace-status");
+  const quality=$("trace-quality"), widthSlider=$("trace-width"), bounceSlider=$("trace-bounces");
   const trace=new TraceView($("trace-view"),traceStatus,message=>{
     setRenderMode(false);
     traceStatus.hidden=false;
     traceStatus.textContent=`Path tracer: ${message}`;
-  });
+  },query.get("workers"));
   stream.onChange=(...args)=>trace.chunk(...args);
   function setRenderMode(on) {
     useTrace=on;
+    quality.hidden=!on;
     renderButton.setAttribute("aria-pressed",String(on));
-    renderButton.textContent=on?"Path tracer CPU · P":"Viewport WebGL · P";
+    renderButton.textContent=on?"Renderizador: trazador CPU · P":"Renderizador: WebGL · P";
     if (on) {
       try {trace.start(format,origin,stream.items.values());}
       catch (e) {
@@ -220,9 +223,11 @@ async function start() {
   const initial = await stream.load(origin.x/size,origin.z/size);
   const respawn = spawnPosition(initial,x,z,format.sea);
   player.teleport(respawn);
+  let drawable=false;
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
+    drawable=Boolean(w && h);
+    if (!drawable) return;
     renderer?.setSize(w,h,false);
     camera.aspect = w/h;
     camera.updateProjectionMatrix();
@@ -232,21 +237,33 @@ async function start() {
 
   const defaultPitch = -.50;
   let yaw=0, pitch=defaultPitch, distance=5.5, third=true, enabled=false;
-  let jump=false, lastSpace=-Infinity, drag=false, lockedAt=-Infinity;
+  let jump=false, lastSpace=-Infinity, drag=null, lockedAt=-Infinity;
   const pressed = new Set();
+  const pointerButton=$("pointer-toggle"), pointerNote=$("pointer-note"), controls=$("world-controls");
+  const isLocked=() => document.pointerLockElement === canvas;
+  const clearInput=() => {pressed.clear(); jump=false; drag=null; lastSpace=-Infinity;};
   const forward = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3();
   const keys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
     "Space","ShiftLeft","ShiftRight","KeyC","KeyF","KeyV","KeyR","KeyP"]);
-  const lock = () => {
+  const pointerError = () => {
+    pointerNote.hidden = false;
+    pointerNote.textContent = "No se pudo capturar el ratón. Puedes mirar arrastrando.";
+  };
+  const togglePointer = () => {
+    if (!enabled) return;
+    if (isLocked()) { document.exitPointerLock(); return; }
+    pointerNote.hidden = true;
+    canvas.focus({preventScroll:true});
     try {
-      canvas.requestPointerLock?.()?.catch(() => {}); // drag-to-look works without pointer lock
-    } catch {}
+      if (!canvas.requestPointerLock) pointerError();
+      else canvas.requestPointerLock()?.catch(pointerError);
+    } catch { pointerError(); }
   };
   const enter = () => {
     enabled = true;
     $("welcome").hidden = true;
-    canvas.focus();
-    lock();
+    for (const id of ["pointer-toggle", "flight", "camera", "respawn"]) $(id).disabled = false;
+    canvas.focus({preventScroll:true});
   };
   const flight = () => {
     player.toggleFlight();
@@ -263,21 +280,28 @@ async function start() {
   };
   $("enter-game").onclick = enter;
   $("enter-game").disabled = false;
-  $("game-error").textContent = "WASD para moverte · clic y arrastra si no se captura el ratón.";
-  $("flight").onclick = () => { if (enabled) { flight(); canvas.focus(); } };
-  $("camera").onclick = () => { if (enabled) { changeCamera(); canvas.focus(); } };
-  $("respawn").onclick = () => { if (enabled) { reset(); canvas.focus(); } };
+  $("game-error").textContent = "WASD para moverte · arrastra para mirar.";
+  pointerButton.onclick = togglePointer;
+  $("flight").onclick = () => { if (enabled) flight(); };
+  $("camera").onclick = () => { if (enabled) changeCamera(); };
+  $("respawn").onclick = () => { if (enabled) reset(); };
   renderButton.disabled=!webgl;
   if (!webgl) renderButton.title="WebGL 2 no está disponible. El modo CPU sigue funcionando.";
   if (!webgl || query.get("renderer")==="cpu") setRenderMode(true);
-  renderButton.onclick=()=>{setRenderMode(!useTrace);if(enabled) canvas.focus();};
+  renderButton.onclick=()=>setRenderMode(!useTrace);
+  function applyTraceQuality() {
+    trace.quality(widthSlider.value,bounceSlider.value);
+    $("trace-width-value").value=`${widthSlider.value} px`;
+    $("trace-bounces-value").value=bounceSlider.value;
+  }
+  widthSlider.addEventListener("input",applyTraceQuality);
+  bounceSlider.addEventListener("input",applyTraceQuality);
+  canvas.addEventListener("blur", clearInput);
+  applyTraceQuality();
   window.addEventListener("keydown", e => {
-    if (e.code === "Escape" && document.pointerLockElement === canvas) {
-      document.exitPointerLock();
-      pressed.clear(); jump=false; drag=false;
-      return;
-    }
-    if (!enabled || !keys.has(e.code) || (e.target instanceof HTMLButtonElement && e.code === "Space")) return;
+    if (!enabled || (e.target !== canvas && !isLocked()) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "KeyL" && !e.repeat) { e.preventDefault(); togglePointer(); return; }
+    if (!keys.has(e.code)) return;
     e.preventDefault();
     pressed.add(e.code);
     if (e.repeat) return;
@@ -292,25 +316,40 @@ async function start() {
     if (e.code === "KeyP" && webgl) setRenderMode(!useTrace);
   });
   window.addEventListener("keyup", e => pressed.delete(e.code));
-  window.addEventListener("blur", () => { pressed.clear(); drag=false; jump=false; });
+  window.addEventListener("blur", clearInput);
+  canvas.dataset.pointer = "free";
+  document.addEventListener("pointerlockerror", pointerError);
   document.addEventListener("pointerlockchange", () => {
-    pressed.clear(); drag=false; jump=false;
-    canvas.dataset.pointer = document.pointerLockElement === canvas ? "locked" : "free";
-    if (document.pointerLockElement === canvas) lockedAt = performance.now();
+    clearInput();
+    const locked = isLocked();
+    canvas.dataset.pointer = locked ? "locked" : "free";
+    pointerButton.setAttribute("aria-pressed", String(locked));
+    pointerButton.textContent = locked ? "Liberar · Esc" : "Capturar ratón";
+    pointerNote.hidden = true;
+    if (locked) { lockedAt = performance.now(); controls.open = false; }
   });
   canvas.addEventListener("pointerdown", e => {
     if (!enabled || e.button !== 0) return;
-    canvas.focus();
-    drag = true;
-    if (document.pointerLockElement !== canvas) canvas.setPointerCapture(e.pointerId);
+    canvas.focus({preventScroll:true});
+    if (isLocked() || drag) return;
+    drag = {id:e.pointerId, x:e.clientX, y:e.clientY};
+    canvas.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener("dblclick",() => { if (enabled) lock(); });
-  window.addEventListener("pointerup", () => { drag=false; });
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(event, e => { if (drag?.id === e.pointerId) drag=null; });
+  }
   window.addEventListener("pointermove", e => {
-    if (!enabled || (!drag && document.pointerLockElement !== canvas)) return;
-    if (performance.now()-lockedAt < 120) return; // ignore the initial cursor warp
-    yaw += clamp(e.movementX,-250,250)*.0025;
-    pitch = clamp(pitch-clamp(e.movementY,-250,250)*.0025,-1.37,1.37);
+    if (!enabled) return;
+    let dx, dy;
+    if (isLocked()) {
+      if (performance.now()-lockedAt < 120) return;
+      dx=e.movementX; dy=e.movementY;
+    } else if (drag?.id === e.pointerId) {
+      dx=e.clientX-drag.x; dy=e.clientY-drag.y;
+      drag.x=e.clientX; drag.y=e.clientY;
+    } else return;
+    yaw += clamp(dx,-250,250)*.0025;
+    pitch = clamp(pitch-clamp(dy,-250,250)*.0025,-1.37,1.37);
   });
   canvas.addEventListener("wheel",e => {
     if (!enabled) return;
@@ -323,6 +362,12 @@ async function start() {
     avatar.rotation.y = -yaw;
     avatar.visible = third;
     aim.set(avatar.position.x,p.y+(third ? 1.22 : 1.58),avatar.position.z);
+    if (!enabled) {
+      const height = stream.surfaceAt(Math.floor(p.x),Math.floor(p.z))?.y ?? p.y;
+      camera.position.set(aim.x+9,Math.max(height,p.y,format.sea)+17,aim.z+11);
+      camera.lookAt(aim);
+      return;
+    }
     forward.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
     if (third) {
       let visibleDistance = distance;
@@ -357,6 +402,8 @@ async function start() {
   });
   let previous=performance.now(), statusTime=-Infinity;
   function frame(now) {
+    requestAnimationFrame(frame);
+    if (!drawable) { previous=now; return; }
     if (enabled) player.advance((now-previous)/1000,input(),yaw,stream.blockAt);
     previous=now;
     jump=false;
@@ -372,7 +419,7 @@ async function start() {
       const material=surface && format.palette[surface.id]?.id.split(":")[1];
       $("material-hud").textContent=material ? `${MATERIAL_NAMES[material] || material} · Y ${surface.y}` : "SUPERFICIE —";
       $("stream-status").textContent=stream.errors.size ? `Chunks: ${ready} · reintentando` : `● Chunks ${ready} · ${cx}, ${cz}`;
-      $("back-atlas").href="/?"+new URLSearchParams({seed,x:Math.floor(x),z:Math.floor(z)});
+      $("back-atlas").href="/atlas?"+new URLSearchParams({seed,x:Math.floor(x),z:Math.floor(z)});
       Object.assign(canvas.dataset,{ready:"true",chunks:ready,x,y,z,mode,camera:third ? "third" : "first",
         pitch:pitch.toFixed(3),triangles:renderer?.info.render.triangles ?? 0});
     }
@@ -381,7 +428,6 @@ async function start() {
       const pose=[...camera.position.toArray(),...camera.quaternion.toArray(),...avatar.position.toArray(),Number(third)];
       trace.tick(now,pose,camera.aspect,traceCamera);
     } else if (webgl) renderer.render(scene,camera);
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }

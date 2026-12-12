@@ -1,10 +1,29 @@
 // CPU voxel path tracer. Coordinates are relative to the explorer's chunk origin.
 const EPS = .0002;
-const CAP = 2;
 const key = (x,z) => x*4_000_000+z;
 const X = -.493, Y = .807, Z = -.326;
 const SUNLEN = Math.hypot(X,Y,Z);
 export const SUN = [X/SUNLEN,Y/SUNLEN,Z/SUNLEN];
+
+export function sectionMask(data,min,max,side,pad,water) {
+  const mask=new Uint8Array((max-min+1)/16);
+  const plane=side*side;
+  for (let section=0;section<mask.length;section++) {
+    let bits=0;
+    layer: for (let y=section*16;y<(section+1)*16;y++) {
+      for (let z=0;z<16;z++) {
+        const start=y*plane+(z+pad)*side+pad;
+        for (let i=start;i<start+16;i++) {
+          const b=data[i];
+          bits|=b===0?1:b===water?2:4;
+          if (bits===7) break layer;
+        }
+      }
+    }
+    mask[section]=bits;
+  }
+  return mask;
+}
 
 export class TraceWorld {
   constructor(format) {
@@ -17,17 +36,7 @@ export class TraceWorld {
     this.revision = 0;
     this.palette = format.palette.map(m => m.rgb.map(x => (x/255)**2.2));
   }
-  add(cx,cz,data) {
-    const side = this.side, h = this.halo, mask = new Uint8Array((this.max-this.min+1)/16);
-    for (let y=this.min;y<=this.max;y++) {
-      const section = (y-this.min)>>4;
-      if (mask[section]===7) continue;
-      const base = (y-this.min)*side*side;
-      for (let z=0;z<16;z++) for (let x=0;x<16;x++) {
-        const b = data[base+(z+h)*side+x+h];
-        mask[section] |= b===0 ? 1 : b===this.water ? 2 : 4;
-      }
-    }
+  add(cx,cz,data,mask=sectionMask(data,this.min,this.max,this.side,this.halo,this.water)) {
     this.chunks.set(key(cx,cz),{data,mask});
     this.revision++;
   }
@@ -45,36 +54,52 @@ export class TraceWorld {
     const sx=dx>=0?1:-1, sy=dy>=0?1:-1, sz=dz>=0?1:-1;
     const rx=dx===0?Infinity:1/dx, ry=dy===0?Infinity:1/dy, rz=dz===0?Infinity:1/dz;
     const bit=shadow?3:medium===this.water?2:1;
-    const side=this.side, pad=this.halo, water=this.water;
+    const side=this.side, pad=this.halo, water=this.water, min=this.min, max=this.max;
+    const ax=Number(sx>0), ay=Number(sy>0), az=Number(sz>0);
+    const stepx=Math.abs(rx),stepy=Math.abs(ry),stepz=Math.abs(rz);
     let t=0, axis=1, x=Math.floor(ox+dx*EPS), y=Math.floor(oy+dy*EPS), z=Math.floor(oz+dz*EPS);
+    let tx=dx===0?Infinity:(x+ax-ox)*rx;
+    let ty=dy===0?Infinity:(y+ay-oy)*ry;
+    let tz=dz===0?Infinity:(z+az-oz)*rz;
     let pcx=Infinity, pcz=Infinity, chunk;
     for (let i=0;i<512 && t<far;i++) {
-      if ((y>this.max && dy>=0) || (y<this.min && dy<=0)) return false;
-      const cx=Math.floor(x/16), cz=Math.floor(z/16), cy=Math.floor((y-this.min)/16);
+      if ((y>max && dy>=0) || (y<min && dy<=0)) return false;
+      const cx=x>>4,cz=z>>4,cy=(y-min)>>4;
       if (cx!==pcx || cz!==pcz) {
         chunk=this.chunks.get(key(cx,cz)); pcx=cx; pcz=cz;
       }
       const section=chunk?.mask[cy] || 1;
       const skip=(section & ~bit)===0;
       if (!skip) {
-        const b=chunk && y>=this.min && y<=this.max
-          ? chunk.data[((y-this.min)*side+z-cz*16+pad)*side+x-cx*16+pad] : 0;
+        const b=chunk && y>=min && y<=max
+          ? chunk.data[((y-min)*side+(z&15)+pad)*side+(x&15)+pad] : 0;
         if (b!==medium && (!shadow || (b!==0 && b!==water))) {
           hit.id=b; hit.t=t;
           hit.nx=axis===0?-sx:0; hit.ny=axis===1?-sy:0; hit.nz=axis===2?-sz:0;
           return true;
         }
+        if (tx<ty && tx<tz) {t=tx;axis=0;}
+        else if (ty<tz) {t=ty;axis=1;}
+        else {t=tz;axis=2;}
+        if (t>=far || !Number.isFinite(t)) return false;
+        // Advance all tied axes at edges/corners. Reuse the cached crossing
+        // times in occupied sections instead of dividing/flooring every voxel.
+        if (tx<=t+1e-9) {x+=sx;tx+=stepx;}
+        if (ty<=t+1e-9) {y+=sy;ty+=stepy;}
+        if (tz<=t+1e-9) {z+=sz;tz+=stepz;}
+      } else {
+        const ex=dx===0?Infinity:((cx+ax)*16-ox)*rx;
+        const ey=dy===0?Infinity:((cy+ay)*16+min-oy)*ry;
+        const ez=dz===0?Infinity:((cz+az)*16-oz)*rz;
+        if (ex<ey && ex<ez) {t=ex;axis=0;}
+        else if (ey<ez) {t=ey;axis=1;}
+        else {t=ez;axis=2;}
+        if (t>=far || !Number.isFinite(t)) return false;
+        x=Math.floor(ox+dx*(t+EPS));y=Math.floor(oy+dy*(t+EPS));z=Math.floor(oz+dz*(t+EPS));
+        tx=dx===0?Infinity:(x+ax-ox)*rx;
+        ty=dy===0?Infinity:(y+ay-oy)*ry;
+        tz=dz===0?Infinity:(z+az-oz)*rz;
       }
-      const bx=skip?(cx+Number(sx>0))*16:x+Number(sx>0);
-      const by=skip?(cy+Number(sy>0))*16+this.min:y+Number(sy>0);
-      const bz=skip?(cz+Number(sz>0))*16:z+Number(sz>0);
-      const tx=dx===0?Infinity:(bx-ox)*rx, ty=dy===0?Infinity:(by-oy)*ry, tz=dz===0?Infinity:(bz-oz)*rz;
-      if (tx<ty && tx<tz) {t=tx;axis=0;}
-      else if (ty<tz) {t=ty;axis=1;}
-      else {t=tz;axis=2;}
-      if (t>=far || !Number.isFinite(t)) return false;
-      // Recalculate on ties too (a ray may cross a voxel edge or corner).
-      x=Math.floor(ox+dx*(t+EPS)); y=Math.floor(oy+dy*(t+EPS)); z=Math.floor(oz+dz*(t+EPS));
     }
     return false;
   }
@@ -229,21 +254,25 @@ const LUT=Uint8Array.from({length:4096},(_,i)=>{
   return Math.round(255*Math.sqrt(f)); // inexpensive display transform
 });
 
-export function sampleFrame(tracer,cam,width,height,sample,acc,rgba,moving) {
+export function rowsInLane(height,lane,count) {
+  return Math.max(0,Math.ceil((height-lane)/count));
+}
+
+export function sampleFrame(tracer,cam,width,height,sample,acc,rgba,bounces=2,lane=0,count=1,shared=false) {
   const [x,y,z]=cam.eye, [fx,fy,fz]=cam.forward, [rx,ry,rz]=cam.right,[ux,uy,uz]=cam.up;
   const world=tracer.world, under=world.cell(Math.floor(x),Math.floor(y),Math.floor(z))===world.water;
-  const maxBounces=moving?1:CAP;
-  for (let j=0,i=0;j<height;j++) for (let k=0;k<width;k++,i++) {
-    tracer.rng=(Math.imul(i+1,0x9e3779b1)^Math.imul(sample+1,0x85ebca77)) || 1;
+  for (let j=lane,row=0;j<height;j+=count,row++) for (let k=0;k<width;k++) {
+    const pixel=j*width+k, i=row*width+k, dst=(shared?pixel:i)*4;
+    tracer.rng=(Math.imul(pixel+1,0x9e3779b1)^Math.imul(sample+1,0x85ebca77)) || 1;
     const p=(2*((k+tracer.random())/width)-1)*cam.scaleX;
     const q=(1-2*((j+tracer.random())/height))*cam.scaleY;
     let dx=fx+p*rx+q*ux, dy=fy+p*ry+q*uy, dz=fz+p*rz+q*uz;
     const norm=1/Math.sqrt(dx*dx+dy*dy+dz*dz);
-    const rgb=tracer.resolve(x,y,z,dx*norm,dy*norm,dz*norm,82,cam.person,under,maxBounces);
+    const rgb=tracer.resolve(x,y,z,dx*norm,dy*norm,dz*norm,82,cam.person,under,bounces);
     for (let c=0;c<3;c++) {
       const v=(acc[i*3+c]+=rgb[c])/(sample+1);
-      rgba[i*4+c]=LUT[Math.min(4095,Math.max(0,(v*1024)|0))];
+      rgba[dst+c]=LUT[Math.min(4095,Math.max(0,(v*1024)|0))];
     }
-    rgba[i*4+3]=255;
+    rgba[dst+3]=255;
   }
 }

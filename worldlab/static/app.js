@@ -91,12 +91,42 @@ function choices() {
 
 function legend() {
   const kind = $("layer").value;
-  $("legend").textContent = state.mode === "compare"
-    ? "Δ azul: Python más bajo · rojo: más alto · rayado: no comparable"
-    : kind === "height" ? "Azul: bajo nivel del mar · claro: mayor altura · rayado: sin datos"
-    : kind === "surface" ? "Paleta de material superior · consulta un bloque con clic"
-    : kind === "biome" ? "Color por bioma 4×4×4 · elige la Y con el control"
-    : "Azul: valores negativos · naranja: positivos";
+  const compare = state.mode === "compare";
+  $("level-row").hidden = compare || kind === "height" || kind === "surface";
+  $("heightmap-row").hidden = !compare && kind !== "height" && kind !== "surface";
+  document.querySelector(".layer-picker label").textContent = compare ? "Comparación de alturas" : "Capa";
+  $("layer").hidden = compare;
+  const target = $("legend");
+  target.replaceChildren();
+  const text = (value) => {
+    const span = document.createElement("span");
+    span.textContent = value;
+    target.append(span);
+  };
+  const key = (color, label) => {
+    const span = document.createElement("span");
+    span.className = `map-key key-${color}`;
+    span.textContent = label;
+    target.append(span);
+  };
+  if (compare) {
+    text("Δ Python − captura");
+    key("minus", "−24"); key("zero", "0"); key("plus", "+24 bloques"); key("missing", "No comparable");
+  } else if (kind === "height") {
+    text("Altura (Y)");
+    key("sea", "<63"); key("land", "63"); key("upland", "90"); key("hill", "128"); key("peak", "319");
+    key("missing", "Sin datos");
+  } else if (kind === "surface") {
+    key("grass", "Pasto"); key("stone", "Piedra"); key("water", "Agua"); key("sand", "Arena");
+    text("Clic para identificar");
+  } else if (kind === "biome") {
+    key("plains", "Llanura"); key("forest", "Bosque"); key("ocean", "Océano"); key("desert", "Desierto");
+    text("Ejemplos · celda 4×4×4");
+  } else {
+    key("negative", kind === "density" ? "Vacío · d < 0" : "Negativo");
+    key("neutral", "0");
+    key("positive", kind === "density" ? "Sólido · d > 0" : "Positivo");
+  }
 }
 
 function bounds(canvas) {
@@ -116,10 +146,14 @@ function pane(mode, label, forcedLayer = null) {
   const title = document.createElement("h2");
   title.textContent = label;
   title.className = "pane-name";
+  const north = document.createElement("span");
+  north.className = "pane-north";
+  north.textContent = "N ↑";
+  north.title = "Norte (−Z)";
   const canvas = document.createElement("canvas");
   canvas.tabIndex = 0;
   canvas.setAttribute("aria-label", `${label}. Flechas para mover; Enter para inspeccionar el centro.`);
-  container.append(title, canvas);
+  container.append(title, north, canvas);
   $("maps").append(container);
   let drag = null;
   canvas.addEventListener("pointerdown", (e) => {
@@ -178,7 +212,7 @@ function layout() {
   state.panes = state.mode === "compare"
     ? [pane("predicted", "01 · Predicción Python", "height"), pane("observed", "02 · Captura", "height"),
       pane("compare", "03 · Diferencia en bloques", "delta")]
-    : [pane(state.mode, state.mode === "observed" ? "CAPTURA / SOLO LECTURA" : "PREDICCIÓN / OVERWORLD")];
+    : [pane(state.mode, state.mode === "observed" ? "Captura" : "Predicción")];
 }
 
 function setCenter(x, z) {
@@ -417,6 +451,18 @@ function applySeed() {
 async function main() {
   state.info = await request("/api/info").then(r => r.json());
   const params = new URLSearchParams(location.search);
+  const settings = $("atlas-options");
+  const showSettings = (open) => {
+    settings.setAttribute("aria-expanded", String(open));
+    settings.textContent = open ? "Cerrar ajustes" : "Ajustes";
+  };
+  settings.onclick = () => showSettings(settings.getAttribute("aria-expanded") !== "true");
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && settings.getAttribute("aria-expanded") === "true") {
+      showSettings(false);
+      settings.focus();
+    }
+  });
   try { state.seed = parseSeed(params.get("seed") ?? state.info.seed); }
   catch { state.seed = state.info.seed; }
   $("seed").value = state.seed;
@@ -443,6 +489,7 @@ async function main() {
   $("jump").onclick = () => {
     const x = block(Number($("jump-x").value) || 0), z = block(Number($("jump-z").value) || 0);
     setCenter(x, z); updateSoon(); inspectAt(x, z);
+    if (settings.offsetWidth) { showSettings(false); settings.focus(); }
   };
   for (const id of ["jump-x", "jump-z"]) $(id).onkeydown = (e) => { if (e.key === "Enter") $("jump").click(); };
   for (const id of ["cut-axis", "cut-kind", "cut-range"]) $(id).onchange = () => {
@@ -475,4 +522,5 @@ async function main() {
     finally { $("metrics").disabled = false; }
   };
 }
+if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embedded");
 main().catch(e => { $("status").textContent = "No disponible"; err(e.message); });

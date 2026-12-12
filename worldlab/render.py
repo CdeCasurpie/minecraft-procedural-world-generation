@@ -42,15 +42,18 @@ def colors(layer, kind):
             span, base, low, high = 24, (233, 224, 206), (36, 107, 200), (205, 52, 61)
             v = arr.astype(float) / span
         elif kind == "height":
-            h = arr.astype(float)
-            v = np.where(h < SEA, (h-SEA)/(SEA-MIN_Y), (h-SEA)/max(1, (MAX_Y-SEA)*.65))
-            base, low, high = (105, 160, 117), (20, 46, 96), (249, 234, 201)
+            stops = (MIN_Y, 32, SEA-1, SEA, 90, 128, 192, MAX_Y)
+            shades = ((22, 50, 82), (43, 98, 145), (129, 181, 201), (62, 113, 82),
+                      (140, 175, 105), (217, 194, 131), (164, 129, 99), (249, 245, 231))
         else:
             v = arr.astype(float) * 1.7
             base, low, high = (234, 221, 191), (36, 62, 132), (209, 87, 51)
-        low, base, high = map(np.array, (low, base, high))
-        f = np.clip(np.abs(v), 0, 1)[..., None]
-        rgb = np.rint(base + f * (np.where(v[..., None] >= 0, high, low) - base)).astype(np.uint8)
+        if kind == "height":
+            rgb = np.rint(np.stack([np.interp(arr, stops, channel) for channel in zip(*shades)], axis=-1)).astype(np.uint8)
+        else:
+            low, base, high = map(np.array, (low, base, high))
+            f = np.clip(np.abs(v), 0, 1)[..., None]
+            rgb = np.rint(base + f * (np.where(v[..., None] >= 0, high, low) - base)).astype(np.uint8)
     yy, xx = np.indices(arr.shape)
     for status, tint in MISSING.items():
         mask = layer.status == status

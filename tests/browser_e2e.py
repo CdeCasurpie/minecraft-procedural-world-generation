@@ -32,7 +32,7 @@ def run(exe, screenshot, snapshot):
             page.on("pageerror", lambda error: errors.append(str(error)))
             try:
                 started = perf_counter()
-                page.goto(server.url)
+                page.goto(server.url + "/atlas")
                 expect(page.locator("html")).to_have_attribute("data-tiles", re.compile(r"^[1-9][0-9]*$"), timeout=25000)
                 first = perf_counter() - started
                 assert page.locator("#maps canvas").count() == 1

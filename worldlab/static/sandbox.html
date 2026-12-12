@@ -3,53 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>WorldLab · Explorador 3D</title>
+  <link rel="icon" type="image/png" href="/icono.png">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/sandbox.css">
   <script type="module" src="/sandbox.mjs"></script>
 </head>
-<body>
-  <header class="top">
-    <div class="mark" aria-hidden="true">▧</div>
-    <div class="brand"><h1>WorldLab</h1><p>EXPLORADOR 3D</p></div>
-    <span class="version">26.3 <span>·</span> PREDICCIÓN</span>
-    <a class="link-pill" id="back-atlas" href="/">← Atlas 2D</a>
-    <button id="render-mode" type="button" aria-pressed="false" disabled title="Alternar renderer (P)">Viewport WebGL · P</button>
-    <span class="status" id="stream-status" role="status">Conectando…</span>
-  </header>
+<body class="explorer">
   <section id="world" aria-label="Paisaje transitable de WorldLab">
     <canvas id="game" tabindex="0" aria-label="Paisaje 3D. Pulsa el botón Entrar para manejar la cápsula."></canvas>
     <canvas id="trace-view" aria-hidden="true" hidden></canvas>
+    <header class="world-heading">
+      <h1>Explorador 3D</h1>
+      <a class="standalone" id="back-atlas" href="/atlas">← Atlas 2D</a>
+    </header>
     <div class="world-hud" aria-label="Estado del personaje">
-      <span id="world-coords" class="hud-data">X — · Y — · Z —</span>
-      <span id="move-mode" class="hud-data">EN TIERRA</span>
-      <span id="seed-hud" class="hud-data">SEMILLA —</span>
-      <span id="camera-hud" class="hud-data">3.ª PERSONA</span>
-      <span id="material-hud" class="hud-data">SUPERFICIE —</span>
+      <div class="hud-line">
+        <span id="world-coords" class="hud-data">X — · Y — · Z —</span>
+        <span id="move-mode" class="hud-data">EN TIERRA</span>
+      </div>
+      <div class="hud-line">
+        <span id="seed-hud" class="hud-data">SEMILLA —</span>
+        <span id="camera-hud" class="hud-data">3.ª PERSONA</span>
+        <span id="material-hud" class="hud-data">SUPERFICIE —</span>
+      </div>
+      <span id="stream-status" class="hud-data" role="status">Conectando…</span>
       <span id="trace-status" class="hud-data" hidden></span>
     </div>
     <div class="reticle" aria-hidden="true"></div>
     <div id="welcome" class="welcome">
       <div class="intro">
-        <p class="eyebrow">OVERWORLD / TERRENO POR SEMILLA</p>
-        <h2>Camina por el paisaje.</h2>
-        <p>Una cápsula, un terreno de bloques y libertad para explorar. Vuela para ganar altura y vuelve a aterrizar donde quieras.</p>
         <button id="enter-game" type="button" disabled>Entrar al mundo</button>
         <p id="game-error" role="alert" class="note">Generando el chunk de inicio…</p>
       </div>
     </div>
-    <div class="quick-actions">
-      <button id="flight" type="button" aria-pressed="false">Volar · F</button>
-      <button id="camera" type="button">Cámara · V</button>
-      <button id="respawn" type="button">Volver · R</button>
+    <div class="world-menu">
+      <button id="pointer-toggle" type="button" aria-pressed="false" disabled>Capturar ratón</button>
+      <details id="world-controls">
+        <summary>Controles</summary>
+        <div class="control-panel">
+          <div class="quick-actions">
+            <button id="flight" type="button" aria-pressed="false" disabled>Volar <kbd>F</kbd></button>
+            <button id="camera" type="button" disabled>Cámara <kbd>V</kbd></button>
+            <button id="respawn" type="button" disabled>Reiniciar <kbd>R</kbd></button>
+          </div>
+          <button id="render-mode" type="button" aria-pressed="false" disabled title="Alternar renderizador (P)">WebGL · P</button>
+          <fieldset id="trace-quality" hidden>
+            <legend>Calidad del trazador CPU</legend>
+            <label for="trace-width">Resolución
+              <input id="trace-width" type="range" min="64" max="384" step="16" value="160">
+              <output id="trace-width-value" for="trace-width">160 px</output>
+            </label>
+            <label for="trace-bounces">Rebotes
+              <input id="trace-bounces" type="range" min="0" max="6" step="1" value="2">
+              <output id="trace-bounces-value" for="trace-bounces">2</output>
+            </label>
+          </fieldset>
+          <dl class="legend-controls">
+            <dt>Desplazarte</dt><dd>WASD o flechas</dd>
+            <dt>Mirar</dt><dd>Arrastra, o captura el ratón</dd>
+            <dt>Saltar / subir</dt><dd>Espacio</dd>
+            <dt>Bajar en vuelo</dt><dd>Shift</dd>
+            <dt>Capturar / liberar</dt><dd>L / Esc para liberar</dd>
+          </dl>
+        </div>
+      </details>
     </div>
+    <p id="pointer-note" role="status" hidden></p>
   </section>
-  <section class="legend-controls" aria-label="Controles del explorador">
-    <div><kbd>W A S D</kbd> / flechas mover · <kbd>Ratón</kbd> mirar · <kbd>Espacio</kbd> saltar</div>
-    <div><kbd>F</kbd> o doble <kbd>Espacio</kbd> vuelo · <kbd>Espacio</kbd> subir · <kbd>Shift</kbd> bajar · <kbd>Esc</kbd> liberar ratón</div>
-    <div><kbd>P</kbd> alternar WebGL / path tracer CPU</div>
-  </section>
-  <footer>Terreno y materiales didácticos de WorldLab. No incluye estructuras, decoración ni acuíferos vanilla.</footer>
 </body>
 </html>
