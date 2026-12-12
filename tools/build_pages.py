@@ -33,6 +33,8 @@ def export_html(output, source, target):
     for name in ("editorial.css", "project.js", "icono.png", "style.css", "sandbox.css", "app.js", "sandbox.mjs"):
         text = text.replace(f'"/{name}"', f'"site/{name}"')
     if source == "project.html":
+        for figure in sorted(SOURCE.glob("fig-*.svg")):
+            text = text.replace(f'"/{figure.name}"', f'"site/{figure.name}"')
         intro = text.index("        <p>En el atlas 2D")
         end = text.index("</p>\n", intro) + len("</p>\n")
         text = text[:end] + PUBLIC_NOTE + text[end:]
@@ -50,6 +52,8 @@ def build(output):
     (assets / "vendor").mkdir(parents=True, exist_ok=True)
     for name in COPY:
         copyfile(SOURCE / name, assets / name)
+    for figure in sorted(SOURCE.glob("fig-*.svg")):
+        copyfile(figure, assets / figure.name)
     for source, target in (("project.html", "index.html"), ("index.html", "atlas.html"), ("sandbox.html", "3d.html")):
         export_html(output, source, target)
 

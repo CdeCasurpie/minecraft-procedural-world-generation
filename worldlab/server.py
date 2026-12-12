@@ -22,6 +22,8 @@ STATIC = {
     "/editorial.css": ("editorial.css", "text/css; charset=utf-8"),
     "/project.js": ("project.js", "text/javascript; charset=utf-8"),
     "/icono.png": ("icono.png", "image/png"),
+    **{f"/fig-{name}.svg": (f"fig-{name}.svg", "image/svg+xml")
+       for name in ("coordenadas", "ruido", "densidad", "biomas", "materiales", "validacion")},
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/3d": ("sandbox.html", "text/html; charset=utf-8"),
@@ -98,8 +100,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         ancestors = "'self'" if resource in ("/atlas", "/3d") else "'none'"
         frames = "'self'" if resource == "/" else "'none'"
+        images = "'self' blob: data:" if resource.startswith("/fig-") else "'self' blob:"
         self.send_header("Content-Security-Policy",
-                         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; "
+                         f"default-src 'none'; script-src 'self'; style-src 'self'; img-src {images}; "
                          f"connect-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors {ancestors}; "
                          f"frame-src {frames}; form-action 'none'")
         self.end_headers()

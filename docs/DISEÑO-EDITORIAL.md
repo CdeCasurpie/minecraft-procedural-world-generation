@@ -14,11 +14,11 @@ La comparación se basa en las copias locales entregadas, su HTML y sus hojas de
 
 ## Arquitectura de la página
 
-- **`/` — Proyecto.** Portada → resumen → demo → explicación. La explicación tiene capítulos desplegables; solo la introducción contiene un ejemplo desarrollado. La guía conserva un índice, no un tutorial.
+- **`/` — Proyecto.** Portada → resumen → demo → explicación. Seis capítulos desplegables siguen una consulta de la semilla 42 e incluyen figuras, comandos y resultados de validación.
 - **`/atlas` — Atlas 2D.** Es el visor inicial de la sección Demo. El selector y la leyenda de la capa activa acompañan al mapa. Distingue la predicción, la captura y la comparación.
 - **`/3d` — Explorador.** Se carga al seleccionarlo en el mismo recuadro. Usa controles flotantes y captura optativa del ratón. Ambos visores pueden abrirse en pestañas propias y ocupan todo su espacio disponible sin desplazar la página. El trazador CPU puede usar memoria compartida cuando el navegador la permite, también en el visor incrustado.
 
-El navegador carga el atlas de forma diferida. La animación de la portada respeta la preferencia de movimiento reducido. La explicación extensa, los diagramas de las etapas y la guía paso a paso quedan para la siguiente fase.
+El navegador carga el atlas y las figuras de forma diferida. La animación de la portada respeta la preferencia de movimiento reducido. Las figuras técnicas se regeneran mediante [`tools/build_figures.py`](../tools/build_figures.py); los esquemas de etapas se construyen en HTML.
 
 ## Edición pública
 

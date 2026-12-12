@@ -125,3 +125,5 @@ git push origin main
 ```
 
 La fuente editable está en [`worldlab/static/`](worldlab/static/) y [`worldlab/`](worldlab/). El exportador genera `docs/index.html`, `docs/atlas.html`, `docs/3d.html` y `docs/site/`; incluye también en el commit los cambios a las fuentes que hayas editado. El ZIP que se despliega contiene solo código Python de WorldLab, no el JAR ni una copia de un mundo.
+
+Para volver a calcular las figuras de la explicación, ejecuta `.venv/bin/python tools/build_figures.py --help`. El generador usa el motor Python, la tabla climática local, una captura base de Java y el informe del oráculo; la sección **Validación, límites y reproducción** de la web incluye los comandos para crear esas entradas. Para publicar sin recalcularlas, `build_pages.py` copia los SVG versionados.

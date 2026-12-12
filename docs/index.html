@@ -98,54 +98,116 @@
         <h2 id="explanation-title">Explicación</h2>
       </header>
       <div class="prose">
-        <p>La explicación seguirá una misma consulta, desde la semilla hasta lo que aparece en los visores. La introducción ya incluye un ejemplo. El último desplegable enumera las figuras previstas para desarrollar el resto.</p>
+        <p>Seguiremos una consulta del Overworld normal de <strong>Minecraft Java 26.3</strong>: semilla <code>42</code>, punto <code>(−17, 63, 16)</code>. Ese punto enlaza las coordenadas del atlas, el campo de densidad y el volumen que se puede recorrer en 3D.</p>
+        <nav class="chapter-nav" aria-label="Capítulos de la explicación">
+          <a href="#semilla">Semilla</a>
+          <a href="#ruido">Ruido</a>
+          <a href="#densidad">Densidad</a>
+          <a href="#biomas">Biomas</a>
+          <a href="#implementacion">Implementación</a>
+          <a href="#validacion">Validación</a>
+        </nav>
         <div class="chapters">
-          <details open>
-            <summary><span>01</span> Introducción</summary>
+          <details id="semilla" open>
+            <summary><span>01</span> Semilla, coordenadas y chunks</summary>
             <div class="chapter-copy">
-              <p>Una semilla no almacena un mapa. Es un dato de entrada que permite repetir el cálculo para unas coordenadas, si también se fijan la versión y la configuración de generación.</p>
-              <figure>
-                <ol class="diagram" aria-label="Secuencia desde la semilla hasta la consulta">
-                  <li>Semilla y coordenadas</li><li>Campo de densidad</li><li>Consulta del terreno</li>
-                </ol>
-                <figcaption>Figura 1. Esquema introductorio de una consulta; omite materiales y decoración.</figcaption>
+              <p>La semilla no almacena bloques. Es un entero con signo de 64 bits que inicializa los flujos pseudoaleatorios. Para reproducir una consulta se fijan también la versión, la dimensión y el preset. WorldLab conserva la semilla como texto decimal al enviarla desde JavaScript para no perder precisión más allá de <code>2⁵³ − 1</code>.</p>
+              <p>Un chunk abarca <code>16×16</code> columnas horizontales. El índice del chunk es el piso de la coordenada dividida entre 16; la coordenada local se obtiene restando el origen del chunk. En X, <code>⌊−17/16⌋ = −2</code> y <code>−17 − (−2×16) = 15</code>. En Z, <code>16</code> inicia el chunk <code>1</code>. El bloque está, por tanto, en el chunk <code>(−2, 1)</code>, posición local <code>(15, 0)</code>.</p>
+              <figure class="tech-figure">
+                <img src="site/fig-coordenadas.svg" width="600" height="310" loading="lazy" alt="El bloque X −17, Z 16 está en la última columna X y la primera fila Z del chunk −2, 1.">
+                <figcaption><strong>Figura 1.</strong> Límites de chunk y posición local. Java 26.3, consulta de referencia con semilla 42. La cuadrícula es independiente de la semilla.</figcaption>
               </figure>
-              <p><strong>Ejemplo.</strong> Usa la semilla <code>42</code>, ve a <code>X = −17</code>, <code>Z = 16</code> y compara la capa de altura con el corte. La capa resume la columna; el corte puede mostrar huecos que el mapa superior no representa.</p>
+              <p>El generador usa Xoroshiro128++ para derivar flujos por nombre. Eso permite construir los campos de ruido de forma reproducible aunque se consulten los chunks en otro orden. <a href="atlas.html?seed=42&amp;x=-17&amp;z=16&amp;y=63&amp;inspect=1">Abre el punto en el atlas</a> y activa la cuadrícula de chunks para seguir el ejemplo.</p>
             </div>
           </details>
-          <details>
-            <summary><span>02</span> Etapas de generación</summary>
-            <div class="chapter-copy"><p>Capítulo previsto: semilla y ruido, relieve y densidad, biomas y materiales, y fases del juego que la réplica todavía no implementa.</p></div>
-          </details>
-          <details>
-            <summary><span>03</span> Guía para la implementación</summary>
+          <details id="ruido">
+            <summary><span>02</span> Ruido, octavas y relieve</summary>
             <div class="chapter-copy">
+              <p>En el ruido de Perlin, cada vértice de una rejilla tiene un gradiente pseudoaleatorio. Se calcula el producto punto entre ese gradiente y el desplazamiento hacia la muestra, y se mezclan los ocho resultados con una curva suave. A diferencia de tirar un dado por bloque, los puntos vecinos tienen valores relacionados.</p>
+              <p>Una octava cambia la frecuencia del ruido. Una frecuencia baja produce variación a gran escala; una alta añade detalle más fino. Se pueden combinar con pesos distintos. La continentalidad, la erosión y las crestas no son bloques ni alturas: son señales que el grafo combina con splines y otras operaciones para transformar los valores de entrada.</p>
+              <figure class="tech-figure">
+                <img src="site/fig-ruido.svg" width="600" height="450" loading="lazy" alt="Arriba, dos ondas de distinta frecuencia y su suma. Abajo, salida del nodo offset del Overworld evaluada en el mismo eje X.">
+                <figcaption><strong>Figura 2.</strong> Semilla 42, Y = 63, Z = 16, X de −256 a 256. Arriba: ejemplo didáctico calculado con dos instancias de Perlin del motor. Abajo: valores del nodo <code>overworld/offset</code> de Java 26.3 evaluado en Python. La suma superior no es la entrada directa del nodo inferior.</figcaption>
+              </figure>
+              <p>En el atlas, alterna <strong>Continentalidad</strong>, <strong>Erosión</strong> y <strong>Picos y valles</strong> sin mover el centro. Observas campos calculados sobre el mismo espacio, no tres versiones del mapa de alturas.</p>
+            </div>
+          </details>
+          <details id="densidad">
+            <summary><span>03</span> Densidad, cuevas y altura</summary>
+            <div class="chapter-copy">
+              <p>La densidad <code>d(x,y,z)</code> es un campo tridimensional. Para esta predicción, <code>d &gt; 0</code> indica sólido antes de las demás reglas. Algunas ramas del grafo se evalúan mediante una rejilla de interpolación de <code>4×8×4</code> bloques. No es la resolución del mapa ni la rejilla de biomas.</p>
+              <p>Un mapa de altura reduce una columna a un número. <code>OCEAN_FLOOR</code> estima la primera Y libre encima del sólido superior; <code>WORLD_SURFACE</code> también cuenta el agua. En <code>(−17, 63, 16)</code>, el motor devuelve <code>d ≈ 0,07204</code> y una altura <code>OCEAN_FLOOR = 68</code>: la superficie sólida de esa columna está en Y = 67. El mapa de alturas no puede mostrar si hay otro hueco debajo.</p>
+              <figure class="tech-figure">
+                <img src="site/fig-densidad.svg" width="600" height="470" loading="lazy" alt="Dos cortes con el mismo rango: la densidad final introduce huecos dentro de algunas regiones sólidas del relieve inicial.">
+                <figcaption><strong>Figura 3.</strong> Java 26.3, semilla 42. Cortes a Z = 16, X de −81 a 46 e Y de −64 a 160. La línea vertical marca X = −17. En ambos paneles, azul indica <code>d &lt; 0</code>, crema <code>d = 0</code> y naranja <code>d &gt; 0</code>; la escala se satura a partir de <code>|d| ≈ 0,59</code>.</figcaption>
+              </figure>
+              <p>Para repetirlo, elige <strong>Corte → Densidad</strong> y cambia entre <strong>Relieve antes de cuevas</strong> y <strong>Densidad final</strong>. Las cuevas de ruido aparecen en el grafo. Los acuíferos y los <em>carvers</em> son mecanismos separados: un hueco del grafo no dice por sí solo cuánto fluido habrá ni qué recortes hará Java después.</p>
+            </div>
+          </details>
+          <details id="biomas">
+            <summary><span>04</span> Biomas, materiales y agua</summary>
+            <div class="chapter-copy">
+              <p>El selector de biomas normal toma seis coordenadas climáticas: temperatura, humedad, continentalidad, erosión, profundidad y rareza. Las cuantiza y busca la caja climática más cercana. En la implementación local, cada distancia suma, para cada eje, el cuadrado de lo que la muestra cae fuera del intervalo, más la penalización de la entrada. El cálculo se hace sobre celdas <em>quart</em> de <code>4×4×4</code>; la consulta de Java a nivel de bloque puede elegir de forma distinta cerca de los bordes.</p>
+              <figure class="tech-figure">
+                <img src="site/fig-biomas.svg" width="600" height="600" loading="lazy" alt="Mapas del mismo recorte a Y 64 y Y −32, con sus biomas y un esquema de una celda quart de 4 por 4 por 4.">
+                <figcaption><strong>Figura 4.</strong> Biomas <em>quart</em> de la implementación local con la tabla de Java 26.3, semilla 42. Ventana de 128×128 muestras, paso 4, origen X = −272 y Z = −240. El atlas público usa una clasificación didáctica: su capa Biomas no reproduce esta tabla.</figcaption>
+              </figure>
+              <p>Clasificar el clima no equivale a elegir el bloque. WorldLab decide primero qué es sólido y después asigna una paleta propia por profundidad, altitud y, cuando corresponde, bioma. Por ejemplo, distingue piedra de pizarra profunda y puede usar arena, nieve o césped en superficie. El agua de la predicción rellena el espacio abierto de la columna hasta el nivel del mar; no simula acuíferos locales ni coloca agua en cualquier cavidad subterránea.</p>
+              <figure class="tech-figure">
+                <img src="site/fig-materiales.svg" width="600" height="285" loading="lazy" alt="Corte de bloques que sitúa el nivel marino respecto a la piedra, los materiales de superficie y las cavidades.">
+                <figcaption><strong>Figura 5.</strong> Paleta didáctica sobre el mismo corte de la figura 3. Azul: agua donde la columna queda abierta bajo Y = 63; oscuro: aire; grises: sólidos. No representa las reglas de superficie de Minecraft.</figcaption>
+              </figure>
+            </div>
+          </details>
+          <details id="implementacion">
+            <summary><span>05</span> Guía de implementación y visualización</summary>
+            <div class="chapter-copy">
+              <p>Minecraft genera chunks por etapas y usa información de los vecinos para algunas operaciones. Las estructuras se preparan antes de que termine el terreno y pueden influir en él. La decoración añade bloques después de <code>TERRAIN</code>; <code>FULL</code> no es lo mismo que «densidad final» en WorldLab.</p>
+              <figure>
+                <ol class="diagram" aria-label="Orden de estados de chunk en Minecraft Java 26.3">
+                  <li>EMPTY</li><li>STRUCTURE_STARTS</li><li>STRUCTURE_REFERENCES</li><li>BIOMES</li><li>TERRAIN</li><li>FEATURES</li><li>INITIALIZE_LIGHT</li><li>LIGHT</li><li>SPAWN</li><li>FULL</li>
+                </ol>
+                <figcaption><strong>Figura 6.</strong> Orden resumido de estados del motor Java 26.3. <code>TERRAIN</code> incluye el terreno base, la superficie y los recortes de <em>carvers</em>.</figcaption>
+              </figure>
+              <p>La implementación se puede recorrer en cuatro pasos:</p>
               <ol>
-                <li>Fijar la versión, el sistema de coordenadas y los casos de prueba.</li>
-                <li>Separar ruido, densidad, biomas y materiales en módulos de Python.</li>
-                <li>Validar las consultas contra Java antes de conectar la visualización.</li>
+                <li><strong>Fijar los contratos.</strong> <code>core.py</code> define coordenadas y estados; <code>reference.py</code> verifica el JAR antes de leer el registro de ruido. Prueba primero coordenadas negativas y semillas extremas.</li>
+                <li><strong>Evaluar sin dibujar.</strong> <code>rng.py</code>, <code>noise.py</code> y <code>density.py</code> implementan el generador, las octavas y el grafo. <code>terrain.py</code> reusa ese cálculo para puntos, teselas y cortes. Así una misma consulta se puede verificar por separado de la interfaz.</li>
+                <li><strong>Separar predicción y captura.</strong> <code>anvil/</code> decodifica regiones guardadas en solo lectura y conserva los estados de ausencia o incompatibilidad. <code>compare.py</code> resta solo donde existen ambas muestras.</li>
+                <li><strong>Dibujar el resultado.</strong> El atlas recibe teselas y cortes; el explorador recibe volúmenes de <code>16×384×16</code> más un halo horizontal de un bloque. WebGL crea solo caras expuestas y usa el halo para evitar costuras. El trazador CPU recorre vóxeles para estimar sombras, luz indirecta y reflejos aproximados.</li>
               </ol>
-              <p>Es un índice de trabajo, no un tutorial completo.</p>
+              <figure>
+                <ol class="diagram" aria-label="Flujo de datos hacia los visores de WorldLab">
+                  <li>Semilla y coordenadas</li><li>Motor Python</li><li>Tesela, corte o vóxeles</li><li>Atlas 2D o explorador 3D</li>
+                </ol>
+                <figcaption><strong>Figura 7.</strong> GitHub Pages ejecuta el motor Python en un worker del navegador. La edición local usa las mismas consultas a través de HTTP y puede leer una copia de una región Anvil.</figcaption>
+              </figure>
+              <p>Para repetir la consulta desde la raíz del repositorio, con el JAR oficial instalado y la tabla preparada mediante <code>worldlab prepare</code>:</p>
+              <pre><code>.venv/bin/worldlab point --seed 42 \
+  --x -17 --y 63 --z 16 --stage material</code></pre>
+              <p>En 3D, abre <a href="3d.html?seed=42&amp;x=-17&amp;z=16">la misma posición horizontal</a>. Pulsa <kbd>P</kbd> para alternar WebGL y trazado CPU sin cambiar de pose. Cambia cómo se ilumina y dibuja la escena, no qué bloques colisionan con la cápsula.</p>
             </div>
           </details>
-          <details>
-            <summary><span>04</span> Validación y referencias</summary>
+          <details id="validacion">
+            <summary><span>06</span> Validación, límites y reproducción</summary>
             <div class="chapter-copy">
-              <p>Se distinguirán las consultas comparadas con Java de las aproximaciones del visor. La explicación del rediseño histórico se apoyará en <a href="https://www.youtube.com/watch?v=ob3VwY4JyzE">la charla de Henrik Kniberg</a>; para la terminología técnica, se consultará <a href="https://minecraftdocs.dev/systems/worldgen/">MinecraftDocs</a>.</p>
-            </div>
-          </details>
-          <details id="plan-figuras">
-            <summary><span>05</span> Plan de capítulos y figuras</summary>
-            <div class="chapter-copy">
-              <ol>
-                <li><strong>Semilla y coordenadas.</strong> Cuadrícula SVG para ubicar el punto <code>(−17, 63, 16)</code> con semilla <code>42</code> y seguir la división entre bloque, chunk e índice local.</li>
-                <li><strong>Ruido y relieve.</strong> Curvas SVG de octavas, su suma y una spline de relieve, con ejes y valores muestreados del motor Python.</li>
-                <li><strong>Densidad y cuevas.</strong> Comparador de dos cortes de la misma línea: relieve sin cuevas frente a densidad final. La escala compartida marcará <code>d = 0</code> para mostrar qué cambia.</li>
-                <li><strong>Biomas, materiales y agua.</strong> Rejilla <code>4×4×4</code> y mapa a dos alturas, más un corte anotado. Las figuras distinguirán clasificación climática, paleta didáctica y acuíferos no implementados.</li>
-                <li><strong>Implementación y visores.</strong> Dos esquemas generados con HTML y CSS: orden del chunk real en Java 26.3 y recorrido de una consulta en WorldLab, desde Python hasta el atlas o la malla 3D.</li>
-                <li><strong>Validación.</strong> Mapa de diferencias y tabla de métricas generados desde los resultados de las pruebas. Se distinguirán el oráculo Java, una región guardada y la captura sintética de la web.</li>
-              </ol>
-              <p>Cada figura incluirá versión, semilla, coordenadas y una descripción legible. La parte técnica enlazará el script que la reproduce y las consultas del ejemplo.</p>
+              <p><strong>Oráculo Java.</strong> Se cotejaron 850 puntos y columnas repartidos entre cinco semillas: <code>0</code>, <code>42</code>, <code>−1</code> y los extremos de I64. En ese corpus coincidieron el signo de la densidad, la altura derivada del signo y los identificadores de bioma <em>quart</em> en 850 de 850 casos. Los 5 100 valores climáticos cuantizados coincidieron; el error máximo de densidad fue aproximadamente <code>1,19×10⁻⁷</code>.</p>
+              <p><strong>Otra etapa, otra pregunta.</strong> Frente a la altura obtenida con <code>getBaseColumn</code>, coincidieron 848 de 850 columnas y el error máximo fue de 67 bloques. Esa referencia aplica reglas como el acuífero que no están en el cálculo por signo. La coincidencia en el corpus tampoco demuestra paridad de bloques decorados, estructuras, bordes de bioma fuera de la muestra ni chunks heredados.</p>
+              <figure class="tech-figure">
+                <img src="site/fig-validacion.svg" width="600" height="362" loading="lazy" alt="Mapa de diferencias de altura. Coinciden las 1024 columnas cubiertas por la captura de referencia; el exterior no entra en la métrica.">
+                <figcaption><strong>Figura 8.</strong> Diferencia <code>OCEAN_FLOOR</code>: Python menos columnas base de Java 26.3, semilla 42, X y Z de −20 a 19. El área rayada no tiene datos comparables. Las cifras inferiores pertenecen al corpus de cinco semillas, no solo al recorte.</figcaption>
+              </figure>
+              <p><strong>Decodificación Anvil.</strong> Java escribió y reabrió cuatro chunks de columnas base; Python obtuvo los mismos cuatro SHA‑256 del contenido decodificado. Eso prueba la lectura de la muestra, no que Python haya vuelto a generar 393 216 estados de bloque idénticos. La comparación sintética de GitHub Pages sirve para practicar la lectura del mapa de diferencias, no como oráculo. El error absoluto medio (MAE) es el promedio de <code>|altura Python − altura de captura|</code> solo en columnas disponibles en ambas fuentes.</p>
+              <p>Desde la raíz del repositorio, genera una captura y un informe nuevos y después vuelve a construir los SVG:</p>
+              <pre><code>.venv/bin/worldlab verify --samples 160 \
+  --seed 0 --seed 42 --seed=-1 \
+  --seed=-9223372036854775808 \
+  --seed=9223372036854775807 --output .build/articulo-oraculo.json
+.venv/bin/worldlab java-snapshot --seed 42 --cx -1 --cz -1 \
+  --size 2 .build/articulo-captura
+.venv/bin/python tools/build_figures.py \
+  --snapshot .build/articulo-captura --report .build/articulo-oraculo.json</code></pre>
+              <p>Consulta el <a href="https://github.com/CdeCasurpie/minecraft-procedural-world-generation/blob/main/reports/Validacion%20WorldLab.md">informe de validación</a> y el <a href="https://github.com/CdeCasurpie/minecraft-procedural-world-generation/blob/main/tools/build_figures.py">código de las figuras</a>. La <a href="https://www.youtube.com/watch?v=ob3VwY4JyzE">charla de Henrik Kniberg</a> aporta contexto histórico sobre 1.18; <a href="https://minecraftdocs.dev/systems/worldgen/">MinecraftDocs</a> documenta la terminología. Las cifras de esta página corresponden a Java 26.3, no a esos ejemplos históricos.</p>
             </div>
           </details>
         </div>

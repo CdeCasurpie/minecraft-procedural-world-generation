@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 362" width="600" height="362" font-family="system-ui, sans-serif" role="img">
+<title>Mapa de diferencias con captura Java y métricas del oráculo</title>
+<rect x="0" y="0" width="600" height="362" fill="#f9faf6" stroke="none"/>
+<text x="24" y="38" fill="#1b211a" font-size="22" text-anchor="start">Δ de alturas · Python − captura Java</text>
+<image x="24" y="56" width="216" height="216" preserveAspectRatio="none" image-rendering="pixelated" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAAvklEQVR4XmPUtXBhYGB49+4dkIQDISEhWgsy0doCiGcwfcJEf79CnALyMT1DGB4ALMi27lnRhewOqrON3FLgwQ71MSQO6ADgkQ2yGGsapoUjkC1ioputEJ/A0zKW7EQLv6LZCkrVaNmJdraimYySnehmKzB+ERbTOWGPZidaR/NodqJ1CKOZP5qdaB3go7UTrUMYq/mjtROtg320sUfrEB5t7I029micxgZF7cQIHAMZkEGBkTcUgd53oluwAwA+7vpt2snBaQAAAABJRU5ErkJggg=="/>
+<text x="265" y="88" fill="#1b211a" font-size="20" text-anchor="start">Columnas comparables</text>
+<text x="265" y="124" fill="#1b211a" font-size="22" text-anchor="start">1024 de 1600</text>
+<text x="265" y="163" fill="#1b211a" font-size="20" text-anchor="start">1024 alturas exactas</text>
+<text x="265" y="197" fill="#1b211a" font-size="20" text-anchor="start">MAE: 0.00 bloques</text>
+<text x="265" y="237" fill="#1b211a" font-size="18" text-anchor="start">Rayado: fuera de la captura</text>
+<text x="24" y="307" fill="#1b211a" font-size="21" text-anchor="start">Corpus del oráculo · 5 semillas, 850 puntos</text>
+<text x="24" y="340" fill="#1b211a" font-size="20" text-anchor="start">Signo 850/850 · Altura 850/850 · Bioma 850/850</text>
+</svg>

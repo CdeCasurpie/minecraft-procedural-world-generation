@@ -53,11 +53,28 @@ def run(chromium, screenshot):
             page.get_by_role("link", name="Explicación", exact=True).click()
             expect(page).to_have_url(re.compile(r"#explicacion$"))
             expect(page.locator(".chapters details[open]")).to_have_count(1)
-            guide = page.locator(".chapters details").nth(2)
-            guide.locator("summary").click()
-            expect(guide.locator("ol")).to_be_visible()
-            page.locator("#plan-figuras summary").click()
-            expect(page.locator("#plan-figuras li")).to_have_count(6)
+            page.get_by_role("link", name="Implementación", exact=True).click()
+            expect(page).to_have_url(re.compile(r"#implementacion$"))
+            guide = page.locator("#implementacion")
+            expect(guide.locator("ol").first).to_be_visible()
+            expect(page.locator(".chapters details")).to_have_count(6)
+            page.locator(".chapters details").evaluate_all("items => items.forEach(item => item.open = true)")
+            figures = page.locator(".tech-figure img")
+            expect(figures).to_have_count(6)
+            assert figures.evaluate_all("""async images => {
+                await Promise.all(images.map(image => { image.loading = "eager"; return image.decode(); }));
+                return images.every(image => image.naturalWidth === 600);
+            }""")
+            assert page.locator("#densidad img").evaluate("""async image => {
+                const canvas = document.createElement("canvas");
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(image, 0, 0);
+                const pixel = [...ctx.getImageData(100, 70, 1, 1).data];
+                return pixel.join(",") !== "249,250,246,255";
+            }"""), "No se dibujó el raster dentro del SVG"
+            page.set_viewport_size({"width": 320, "height": 650})
+            assert page.evaluate("document.documentElement.scrollWidth === document.documentElement.clientWidth")
+            page.set_viewport_size({"width": 959, "height": 542})
 
             page.get_by_role("link", name="Demo", exact=True).click()
             expect(page.locator("#demo-2d")).to_be_visible()

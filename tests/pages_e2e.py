@@ -24,6 +24,11 @@ def check(url, executable):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         try:
+            page.goto(url.rstrip("/") + "/#validacion")
+            figure = page.locator("#validacion img")
+            expect(figure).to_be_visible()
+            assert figure.evaluate("(img) => img.decode().then(() => img.naturalWidth)") == 600
+            expect(page.locator("#validacion")).to_contain_text("848 de 850")
             page.goto(url.rstrip("/") + "/#demo")
             atlas = page.frame_locator("#demo-2d")
             expect(atlas.locator("html")).to_have_attribute("data-tiles", re.compile(r"^[1-9]\d*$"), timeout=120000)

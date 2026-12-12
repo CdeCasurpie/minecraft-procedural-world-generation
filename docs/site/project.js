@@ -12,3 +12,10 @@ for (const button of switches) {
     }
   });
 }
+
+function openChapter() {
+  const chapter = document.getElementById(location.hash.slice(1));
+  if (chapter?.matches(".chapters details")) chapter.open = true;
+}
+window.addEventListener("hashchange", openChapter);
+openChapter();

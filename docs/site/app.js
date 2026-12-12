@@ -477,6 +477,9 @@ async function main() {
     return v != null && /^-?\d{1,8}$/.test(v) ? block(Number(v)) : fallback;
   };
   setCenter(fromQuery("x",home[0]),fromQuery("z",home[1]));
+  if (/^-?\d{1,3}$/.test(params.get("y") || "")) {
+    $("level").value = clamp(Number(params.get("y")), -64, 319);
+  }
   layout();
   choices();
   updateSoon();
@@ -525,6 +528,7 @@ async function main() {
     } catch (e) { err(e.message); }
     finally { $("metrics").disabled = false; }
   };
+  if (params.get("inspect") === "1") inspectAt(state.x, state.z);
 }
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embedded");
 main().catch(e => {
