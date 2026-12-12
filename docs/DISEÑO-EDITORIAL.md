@@ -19,3 +19,7 @@ La comparación se basa en las copias locales entregadas, su HTML y sus hojas de
 - **`/3d` — Explorador.** Se carga al seleccionarlo en el mismo recuadro. Usa controles flotantes y captura optativa del ratón. Ambos visores pueden abrirse en pestañas propias y ocupan todo su espacio disponible sin desplazar la página. El trazador CPU puede usar memoria compartida cuando el navegador la permite, también en el visor incrustado.
 
 El navegador carga el atlas de forma diferida. La animación de la portada respeta la preferencia de movimiento reducido. La explicación extensa, los diagramas de las etapas y la guía paso a paso quedan para la siguiente fase.
+
+## Edición pública
+
+GitHub Pages sirve la misma interfaz. Las consultas de mapas, puntos, cortes y volúmenes se procesan en un worker de Pyodide en vez de enviarse a un servidor. El worker descarga el JAR oficial desde Mojang y verifica su SHA‑1 antes de leer los parámetros de terreno. La vista de captura usa una región sintética generada en memoria; el atlas web clasifica biomas con una regla didáctica explícita. El motor y el oráculo Java locales conservan la tabla de biomas original y el acceso a copias Anvil.

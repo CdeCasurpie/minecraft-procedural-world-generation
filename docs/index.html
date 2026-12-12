@@ -74,27 +74,21 @@
         <h2 id="demo-title">Demo</h2>
       </header>
       <div class="prose">
-        <p>Esta edición pública reúne resultados del atlas y del explorador. Cambia de vista y selecciona una capa o un renderizador para ver las muestras. Para generar otras semillas o recorrer el terreno, ejecuta WorldLab en local.</p>
+        <p>En el atlas 2D, elige una capa y haz clic en el mapa para ver el corte vertical. Cambia al explorador 3D para recorrer el terreno. Puedes mirar arrastrando, sin capturar el ratón.</p>
+        <p>Ambos visores funcionan en tu navegador. La primera carga descarga unos 50 MB de datos oficiales y del entorno Python; no abre Minecraft. Los biomas web son orientativos y la captura de comparación es sintética. <a href="https://github.com/CdeCasurpie/minecraft-procedural-world-generation#ejecutar-worldlab-en-local">Instalación y validación local</a>.</p>
       </div>
       <div class="demo-embed" id="demo-lab">
         <div class="demo-switch" role="group" aria-label="Visor de la demo">
           <button type="button" aria-pressed="true" aria-controls="demo-2d">Atlas 2D</button>
           <button type="button" aria-pressed="false" aria-controls="demo-3d">Explorador 3D</button>
         </div>
-        <div class="demo-gallery" id="demo-2d">
-          <label>Capa <select data-gallery><option value="relieve">Altura</option><option value="biomas">Biomas</option><option value="corte-densidad">Densidad</option></select></label>
-          <figure data-view="relieve"><img src="site/relieve.png" alt="Mapa en planta del relieve generado." loading="lazy"><figcaption>Mapa en planta del relieve generado.</figcaption></figure>
-          <figure data-view="biomas" hidden><img src="site/biomas.png" alt="Colores por categorías de bioma." loading="lazy"><figcaption>Colores por categorías de bioma.</figcaption></figure>
-          <figure data-view="corte-densidad" hidden><img src="site/corte-densidad.png" alt="Corte vertical del campo de densidad." loading="lazy"><figcaption>Corte vertical del campo de densidad.</figcaption></figure>
-        </div>
-        <div class="demo-gallery" id="demo-3d" hidden>
-          <label>Renderizador <select data-gallery><option value="visor-3d">WebGL</option><option value="pathtracer">Trazador CPU</option></select></label>
-          <figure data-view="visor-3d"><img src="site/visor-3d.png" alt="Cápsula sobre el terreno predicho, renderizado en WebGL." loading="lazy"><figcaption>Cápsula sobre el terreno predicho, renderizado en WebGL.</figcaption></figure>
-          <figure data-view="pathtracer" hidden><img src="site/pathtracer.png" alt="Terreno renderizado por el trazador de caminos en CPU." loading="lazy"><figcaption>Terreno renderizado por el trazador de caminos en CPU.</figcaption></figure>
+        <div class="demo-window">
+          <iframe id="demo-2d" title="Atlas interactivo 2D" src="atlas.html?embed=1" loading="lazy"></iframe>
+          <iframe id="demo-3d" title="Explorador interactivo 3D" data-src="3d.html?embed=1&amp;seed=42&amp;x=-17&amp;z=16" hidden></iframe>
         </div>
         <div class="actions">
-          <a class="action" href="https://github.com/CdeCasurpie/minecraft-procedural-world-generation#ejecutar-worldlab-en-local">Ejecutar la demo interactiva ↗</a>
-          <a class="action" href="https://github.com/CdeCasurpie/minecraft-procedural-world-generation">Ver código y validación ↗</a>
+          <a class="action" href="atlas.html" target="_blank" rel="noopener">Abrir demo 2D en una pestaña nueva ↗</a>
+          <a class="action" href="3d.html?seed=42&amp;x=-17&amp;z=16" target="_blank" rel="noopener">Abrir demo 3D en una pestaña nueva ↗</a>
         </div>
       </div>
     </section>

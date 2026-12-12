@@ -12,12 +12,3 @@ for (const button of switches) {
     }
   });
 }
-
-for (const select of document.querySelectorAll("[data-gallery]")) {
-  const gallery = select.closest(".demo-gallery");
-  select.addEventListener("change", () => {
-    for (const figure of gallery.querySelectorAll("figure[data-view]")) {
-      figure.hidden = figure.dataset.view !== select.value;
-    }
-  });
-}

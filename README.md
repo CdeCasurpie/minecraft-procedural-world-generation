@@ -4,7 +4,7 @@
 
 **[Sitio público](https://cdecasurpie.github.io/minecraft-procedural-world-generation/)** · [Validación contra Java](reports/Validacion%20WorldLab.md) · [Diseño editorial](docs/DISEÑO-EDITORIAL.md)
 
-GitHub Pages muestra la portada, la explicación y muestras seleccionables de las dos demos. No ejecuta el servidor Python: para generar terreno con otras semillas, inspeccionar coordenadas o recorrerlo en 3D, usa la versión local.
+En GitHub Pages puedes cambiar la semilla, navegar por el atlas, inspeccionar cortes, comparar con una captura sintética y recorrer el mundo en 3D con WebGL o el trazador CPU. El motor Python corre en un worker mediante Pyodide; la primera carga descarga el entorno y el cliente oficial desde Mojang, sin ejecutar el juego. Los biomas de la edición web son orientativos: para usar la tabla oficial, leer copias de mundos Anvil o repetir la validación Java, ejecuta la versión local.
 
 ![Vista del visor con predicción, captura y diferencia](renders/visor.png)
 
@@ -115,7 +115,7 @@ No publiques el JAR ni la caché de registros extraídos. Los colores y la inter
 
 En **Settings → Pages → Build and deployment**, elige **Deploy from a branch**, selecciona **`main`** y **`/docs`**, y guarda. GitHub vuelve a desplegar al recibir cambios en esa carpeta.
 
-Cuando cambie la portada o sus muestras, actualiza la copia estática antes de enviar:
+Cuando cambie la web o el motor, actualiza la edición para el navegador antes de enviar:
 
 ```bash
 python3 tools/build_pages.py
@@ -124,4 +124,4 @@ git commit -m "Update GitHub Pages site"
 git push origin main
 ```
 
-La fuente editable está en [`worldlab/static/`](worldlab/static/); no edites a mano `docs/index.html` ni los archivos de `docs/site/`. Incluye también en el commit los cambios a las fuentes que hayas editado.
+La fuente editable está en [`worldlab/static/`](worldlab/static/) y [`worldlab/`](worldlab/). El exportador genera `docs/index.html`, `docs/atlas.html`, `docs/3d.html` y `docs/site/`; incluye también en el commit los cambios a las fuentes que hayas editado. El ZIP que se despliega contiene solo código Python de WorldLab, no el JAR ni una copia de un mundo.

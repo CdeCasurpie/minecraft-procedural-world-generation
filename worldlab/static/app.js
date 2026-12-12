@@ -85,6 +85,9 @@ function choices() {
       density: "Densidad final: d > 0 indica sólido antes de otras reglas.",
       material: "Paleta didáctica: no reproduce las reglas vanilla de color y materiales."
     }[$("stage").value]);
+  if (info.previewBiomes && !obs && $("layer").value === "biome") {
+    $("layer-note").textContent = "Biomas orientativos a partir de los campos climáticos; no son la clasificación oficial.";
+  }
   if (obs) $("layer-note").textContent = "El bioma se muestra por celda 4×4×4; la altura indica la primera Y libre del índice elegido.";
   legend();
 }
@@ -329,7 +332,7 @@ function pump() {
   const queue = [...state.wanted.values()].filter(t => !state.tiles.has(t.key) &&
     !state.running.has(t.key) && !state.failed.has(t.key)).sort((a, b) => a.priority - b.priority);
   if (!state.running.size && !queue.length) {
-    $("status").textContent = state.failed.size ? "Teselas con errores" : "● LOCAL · LISTO";
+    $("status").textContent = state.failed.size ? "Teselas con errores" : state.info.browser ? "● WEB · LISTO" : "● LOCAL · LISTO";
     return;
   }
   $("status").textContent = `Calculando · ${queue.length + state.running.size}`;
@@ -523,4 +526,10 @@ async function main() {
   };
 }
 if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embedded");
-main().catch(e => { $("status").textContent = "No disponible"; err(e.message); });
+main().catch(e => {
+  $("status").textContent = "No disponible";
+  err(e.message);
+  $("retry").textContent = "Reintentar carga";
+  $("retry").onclick = () => location.reload();
+  if ($("atlas-options").offsetWidth) $("atlas-options").click();
+});

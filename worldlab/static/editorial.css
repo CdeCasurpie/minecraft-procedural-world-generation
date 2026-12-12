@@ -98,13 +98,6 @@ h2 { font-size: clamp(2.2rem, 4vw, 3.9rem); font-weight: 400; line-height: 1.03;
 .demo-window iframe { display: block; width: 100%; height: 100%; border: 0; }
 .demo-window iframe[hidden] { display: none; }
 .demo-embed .action { background: none; border-color: var(--rule); }
-.demo-gallery { border: 1px solid var(--rule); border-top: 0; padding: clamp(.65rem, 2vw, 1.25rem); }
-.demo-gallery label { display: inline-block; font-size: .95rem; }
-.demo-gallery select { margin-inline-start: .35rem; padding: .35rem; font: inherit; color: inherit;
-  background: var(--paper); border: 1px solid var(--rule); }
-.demo-gallery figure { margin: .75rem 0 0; }
-.demo-gallery img { width: 100%; height: auto; max-height: 65svh; object-fit: contain; display: block; background: #f6f7f2; }
-.demo-gallery figcaption { color: var(--muted); font-size: .93rem; margin-top: .5rem; }
 .chapters summary { padding: .75rem 0; cursor: pointer; }
 summary::marker { color: #436b1e; }
 .demo-embed iframe { width: 100%; height: min(78vh, 850px); min-height: 430px; display: block; border: 1px solid var(--rule); }

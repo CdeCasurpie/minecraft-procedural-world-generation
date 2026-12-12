@@ -435,4 +435,8 @@ async function start() {
 start().catch(e => {
   $("stream-status").textContent = "No disponible";
   $("game-error").textContent = e.message;
+  const retry = $("enter-game");
+  retry.textContent = "Reintentar carga";
+  retry.disabled = false;
+  retry.onclick = () => location.reload();
 });
